@@ -14,7 +14,244 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          member_id: string | null
+          room_id: string
+          sender_name: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          room_id: string
+          sender_name: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          room_id?: string
+          sender_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "room_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_rooms: {
+        Row: {
+          code: string
+          created_at: string
+          created_by_name: string
+          id: string
+          last_active_at: string
+          max_participants: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by_name: string
+          id?: string
+          last_active_at?: string
+          max_participants?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by_name?: string
+          id?: string
+          last_active_at?: string
+          max_participants?: number
+        }
+        Relationships: []
+      }
+      message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          member_id: string
+          message_id: string
+          room_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          member_id: string
+          message_id: string
+          room_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          member_id?: string
+          message_id?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "room_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_reads: {
+        Row: {
+          id: string
+          member_id: string
+          message_id: string
+          read_at: string
+          room_id: string
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          message_id: string
+          read_at?: string
+          room_id: string
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          message_id?: string
+          read_at?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reads_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "room_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reads_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reads_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_members: {
+        Row: {
+          id: string
+          is_online: boolean
+          joined_at: string
+          last_seen_at: string
+          nickname: string
+          participant_token: string
+          room_id: string
+        }
+        Insert: {
+          id?: string
+          is_online?: boolean
+          joined_at?: string
+          last_seen_at?: string
+          nickname: string
+          participant_token: string
+          room_id: string
+        }
+        Update: {
+          id?: string
+          is_online?: boolean
+          joined_at?: string
+          last_seen_at?: string
+          nickname?: string
+          participant_token?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      typing_states: {
+        Row: {
+          is_typing: boolean
+          member_id: string
+          room_id: string
+          updated_at: string
+        }
+        Insert: {
+          is_typing?: boolean
+          member_id: string
+          room_id: string
+          updated_at?: string
+        }
+        Update: {
+          is_typing?: boolean
+          member_id?: string
+          room_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "typing_states_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "room_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "typing_states_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
