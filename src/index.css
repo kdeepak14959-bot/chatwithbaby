@@ -106,6 +106,20 @@ All colors MUST be HSL.
 
 @layer components {
   .chat-shell {
+    --chat-bg: 210 40% 98%;
+    --chat-bg-soft: 214 90% 95%;
+    --chat-bg-accent: 262 82% 96%;
+    --chat-surface: 0 0% 100%;
+    --chat-surface-border: 214 32% 88%;
+    --chat-canvas: 210 40% 98%;
+    --chat-own-bubble: 222 47% 15%;
+    --chat-own-foreground: 210 40% 98%;
+    --chat-peer-bubble: 212 40% 93%;
+    --chat-peer-foreground: 222 47% 12%;
+    --chat-love-bubble: 346 78% 92%;
+    --chat-love-foreground: 336 42% 22%;
+    --chat-reaction-active: 262 83% 92%;
+    --chat-reaction-active-foreground: 262 45% 24%;
     background:
       radial-gradient(circle at 10% 10%, hsl(var(--chat-bg-soft)) 0%, transparent 35%),
       radial-gradient(circle at 90% 20%, hsl(var(--chat-bg-accent)) 0%, transparent 30%),
