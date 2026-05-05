@@ -20,6 +20,8 @@ export type Database = {
           created_at: string
           id: string
           member_id: string | null
+          message_type: string
+          metadata: Json
           room_id: string
           sender_name: string
         }
@@ -28,6 +30,8 @@ export type Database = {
           created_at?: string
           id?: string
           member_id?: string | null
+          message_type?: string
+          metadata?: Json
           room_id: string
           sender_name: string
         }
@@ -36,6 +40,8 @@ export type Database = {
           created_at?: string
           id?: string
           member_id?: string | null
+          message_type?: string
+          metadata?: Json
           room_id?: string
           sender_name?: string
         }
@@ -64,6 +70,7 @@ export type Database = {
           id: string
           last_active_at: string
           max_participants: number
+          theme: string
         }
         Insert: {
           code: string
@@ -72,6 +79,7 @@ export type Database = {
           id?: string
           last_active_at?: string
           max_participants?: number
+          theme?: string
         }
         Update: {
           code?: string
@@ -80,6 +88,7 @@ export type Database = {
           id?: string
           last_active_at?: string
           max_participants?: number
+          theme?: string
         }
         Relationships: []
       }
