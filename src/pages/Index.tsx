@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { MessageCircleHeart, Send, Users } from "lucide-react";
+import { Bell, Heart, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
@@ -18,6 +18,19 @@ type ChatMessage = Tables<"chat_messages">;
 type MessageReaction = Tables<"message_reactions">;
 type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
+
+type ChatTheme = "classic" | "romantic" | "midnight";
+
+type ThemeOption = {
+  id: ChatTheme;
+  label: string;
+};
+
+const THEME_OPTIONS: ThemeOption[] = [
+  { id: "classic", label: "Classic" },
+  { id: "romantic", label: "Romantic" },
+  { id: "midnight", label: "Midnight" },
+];
 
 const nameSchema = z.string().trim().min(1).max(32);
 const roomCodeSchema = z
@@ -27,7 +40,7 @@ const roomCodeSchema = z
   .regex(/^[A-Z0-9_-]{4,16}$/);
 const messageSchema = z.string().trim().min(1).max(1000);
 
-const EMOJIS = ["❤️", "👍", "😂", "🔥", "🥰"];
+const REACTION_EMOJIS = ["❤️", "💋", "🫶", "🥰", "💖", "😂", "🔥"];
 const TOKEN_KEY = "private-chat-participant-token";
 
 const getParticipantToken = () => {
@@ -51,6 +64,11 @@ const formatTime = (iso: string) =>
     minute: "2-digit",
   });
 
+const normalizeTheme = (theme?: string | null): ChatTheme => {
+  if (theme === "romantic" || theme === "midnight") return theme;
+  return "classic";
+};
+
 const Index = () => {
   const [tab, setTab] = useState<"join" | "create">("join");
   const [displayName, setDisplayName] = useState("");
@@ -68,12 +86,19 @@ const Index = () => {
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [typingStates, setTypingStates] = useState<TypingState[]>([]);
 
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+    return Notification.permission;
+  });
+
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+  const lastNotifiedMessageRef = useRef<string | null>(null);
 
   const participantToken = useMemo(getParticipantToken, []);
 
   const inRoom = Boolean(currentRoom && currentMember);
+  const activeTheme = normalizeTheme(currentRoom?.theme);
 
   const typingNames = useMemo(() => {
     if (!currentMember) return [];
@@ -84,25 +109,55 @@ const Index = () => {
         (t) =>
           t.is_typing &&
           t.member_id !== currentMember.id &&
-          now - new Date(t.updated_at).getTime() < 6000,
+          now - new Date(t.updated_at).getTime() < 3500,
       )
       .map((t) => memberById.get(t.member_id))
       .filter((name): name is string => Boolean(name));
   }, [typingStates, currentMember, members]);
 
-  const readCountByMessage = useMemo(() => {
-    const counts = new Map<string, number>();
+  const seenByMessage = useMemo(() => {
+    const memberById = new Map(members.map((m) => [m.id, m.nickname]));
+    const namesByMessage = new Map<string, string[]>();
+
     for (const read of reads) {
-      counts.set(read.message_id, (counts.get(read.message_id) ?? 0) + 1);
+      const name = memberById.get(read.member_id);
+      if (!name) continue;
+      const existing = namesByMessage.get(read.message_id) ?? [];
+      if (!existing.includes(name)) namesByMessage.set(read.message_id, [...existing, name]);
     }
-    return counts;
-  }, [reads]);
+
+    return namesByMessage;
+  }, [reads, members]);
+
+  const requestNotifications = async () => {
+    if (!("Notification" in window)) {
+      toast.error("This browser does not support notifications.");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+
+    if (permission === "granted") {
+      toast.success("Notifications enabled");
+    } else if (permission === "denied") {
+      toast.error("Notifications blocked. You can enable them from browser settings.");
+    }
+  };
 
   const bindRealtime = (roomId: string) => {
     channelRef.current?.unsubscribe();
 
     const channel = supabase
       .channel(`room-${roomId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chat_rooms", filter: `id=eq.${roomId}` },
+        (payload) => {
+          const incoming = payload.new as ChatRoom;
+          setCurrentRoom(incoming);
+        },
+      )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` },
@@ -204,6 +259,22 @@ const Index = () => {
     );
   };
 
+  const updateRoomTheme = async (theme: ChatTheme) => {
+    if (!currentRoom) return;
+
+    const { error } = await supabase
+      .from("chat_rooms")
+      .update({ theme, last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
+
+    if (error) {
+      toast.error("Could not update theme");
+      return;
+    }
+
+    setCurrentRoom((prev) => (prev ? { ...prev, theme } : prev));
+  };
+
   const joinRoomByCode = async (codeInput: string) => {
     const code = roomCodeSchema.parse(codeInput);
     const nickname = nameSchema.parse(displayName);
@@ -271,6 +342,7 @@ const Index = () => {
           code,
           created_by_name: nickname,
           max_participants: 5,
+          theme: "classic",
         })
         .select("*")
         .single();
@@ -314,6 +386,7 @@ const Index = () => {
         member_id: currentMember.id,
         sender_name: currentMember.nickname,
         content,
+        message_type: "text",
       });
       if (res.error) throw res.error;
 
@@ -326,6 +399,34 @@ const Index = () => {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send message");
     }
+  };
+
+  const sendLovePing = async () => {
+    if (!currentRoom || !currentMember) return;
+
+    const metadata: Json = {
+      pulse: true,
+      sentAt: new Date().toISOString(),
+    };
+
+    const res = await supabase.from("chat_messages").insert({
+      room_id: currentRoom.id,
+      member_id: currentMember.id,
+      sender_name: currentMember.nickname,
+      content: "sent a love ping ❤️",
+      message_type: "love_ping",
+      metadata,
+    });
+
+    if (res.error) {
+      toast.error("Could not send love ping");
+      return;
+    }
+
+    await supabase
+      .from("chat_rooms")
+      .update({ last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
   };
 
   const toggleReaction = async (messageId: string, emoji: string) => {
@@ -366,6 +467,7 @@ const Index = () => {
     setReactions([]);
     setReads([]);
     setTypingStates([]);
+    lastNotifiedMessageRef.current = null;
   };
 
   useEffect(() => {
@@ -386,6 +488,30 @@ const Index = () => {
 
     void supabase.from("message_reads").upsert(unread, { onConflict: "message_id,member_id" });
   }, [messages, currentRoom, currentMember, reads]);
+
+  useEffect(() => {
+    if (!currentRoom || !currentMember) return;
+    if (notificationPermission !== "granted") return;
+    if (!messages.length) return;
+
+    const latest = messages[messages.length - 1];
+    if (!latest || latest.member_id === currentMember.id) return;
+    if (lastNotifiedMessageRef.current === latest.id) return;
+
+    const isBackground = document.visibilityState !== "visible" || !document.hasFocus();
+    if (!isBackground) return;
+
+    const title = `Room ${currentRoom.code}`;
+    const body = latest.message_type === "love_ping" ? `${latest.sender_name} sent a love ping ❤️` : `${latest.sender_name}: ${latest.content}`;
+
+    const notification = new Notification(title, { body, tag: `chat-room-${currentRoom.id}` });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+    };
+
+    lastNotifiedMessageRef.current = latest.id;
+  }, [messages, currentRoom, currentMember, notificationPermission]);
 
   useEffect(() => {
     const onBeforeUnload = () => {
@@ -412,16 +538,21 @@ const Index = () => {
 
   if (!inRoom) {
     return (
-      <main className="min-h-screen bg-background text-foreground">
+      <main className="chat-shell min-h-screen bg-background text-foreground">
         <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
-          <Card className="w-full">
+          <Card className="chat-card border-border/70 shadow-sm w-full">
             <CardHeader>
-              <div className="mb-3 flex items-center gap-2">
-                <MessageCircleHeart className="h-5 w-5 text-primary" aria-hidden="true" />
-                <Badge variant="secondary">Private room chat</Badge>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <MessageCircleHeart className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <Badge variant="secondary">Private room chat</Badge>
+                </div>
+                <Badge variant="outline" className="gap-1">
+                  <Sparkles className="h-3.5 w-3.5" /> Couples mode
+                </Badge>
               </div>
-              <CardTitle className="text-2xl">Secret Code Chat</CardTitle>
-              <CardDescription>For couples and small groups (up to 5)</CardDescription>
+              <h1 className="text-2xl font-semibold tracking-tight">Secret Code Chat</h1>
+              <CardDescription>Join instantly with room code, no signup needed.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -495,50 +626,80 @@ const Index = () => {
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-4 md:py-6">
-        <header className="flex flex-wrap items-center justify-between gap-2">
+    <main className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground`}>
+      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-5">
+        <header className="chat-topbar border-border/80 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 md:p-3">
           <div>
-            <h1 className="text-xl font-semibold">Room {currentRoom.code}</h1>
-            <p className="text-sm text-muted-foreground">Private chat for up to 5 people</p>
+            <h1 className="text-lg font-semibold md:text-xl">Room {currentRoom.code}</h1>
+            <p className="text-xs text-muted-foreground md:text-sm">Private chat for up to 5 people</p>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Badge variant="secondary" className="gap-1">
               <Users className="h-3.5 w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
             </Badge>
-            <Button variant="outline" onClick={leaveRoom}>
+
+            <div className="flex items-center gap-1 rounded-md border border-border/80 bg-background/70 p-1">
+              <Palette className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {THEME_OPTIONS.map((option) => (
+                <Button
+                  key={option.id}
+                  variant={activeTheme === option.id ? "default" : "ghost"}
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => void updateRoomTheme(option.id)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+
+            {notificationPermission !== "granted" && (
+              <Button variant="outline" size="sm" className="gap-1" onClick={() => void requestNotifications()}>
+                <Bell className="h-3.5 w-3.5" /> Alerts
+              </Button>
+            )}
+
+            <Button variant="outline" size="sm" onClick={() => void leaveRoom()}>
               Leave
             </Button>
           </div>
         </header>
 
-        <Card className="flex min-h-0 flex-1 flex-col">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-            <ScrollArea className="min-h-0 flex-1 rounded-md border">
-              <div className="space-y-3 p-3">
+        <Card className="chat-card flex min-h-0 flex-1 flex-col">
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3">
+            <ScrollArea className="min-h-0 flex-1 rounded-md border border-border/70 bg-[hsl(var(--chat-canvas))]">
+              <div className="space-y-3 p-3 md:p-4">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
+                  const isLovePing = message.message_type === "love_ping";
                   const grouped = reactions.filter((r) => r.message_id === message.id);
                   const counts = grouped.reduce<Record<string, number>>((acc, reaction) => {
                     acc[reaction.emoji] = (acc[reaction.emoji] ?? 0) + 1;
                     return acc;
                   }, {});
 
+                  const readers = (seenByMessage.get(message.id) ?? []).filter((name) => name !== currentMember.nickname);
+
                   return (
                     <article key={message.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[85%] space-y-1 ${isMe ? "items-end" : "items-start"}`}>
+                      <div className={`max-w-[88%] space-y-1 ${isMe ? "items-end" : "items-start"}`}>
                         <div
-                          className={`rounded-md px-3 py-2 ${
-                            isMe ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
+                          className={`rounded-md px-3 py-2 shadow-sm ${
+                            isLovePing
+                              ? "bg-[hsl(var(--chat-love-bubble))] text-[hsl(var(--chat-love-foreground))]"
+                              : isMe
+                                ? "bg-[hsl(var(--chat-own-bubble))] text-[hsl(var(--chat-own-foreground))]"
+                                : "bg-[hsl(var(--chat-peer-bubble))] text-[hsl(var(--chat-peer-foreground))]"
                           }`}
                         >
-                          <p className="text-xs opacity-75">{message.sender_name}</p>
-                          <p className="break-words">{message.content}</p>
-                          <p className="mt-1 text-[11px] opacity-70">{formatTime(message.created_at)}</p>
+                          <p className="text-[11px] opacity-80">{message.sender_name}</p>
+                          <p className="break-words text-sm md:text-[15px]">{message.content}</p>
+                          <p className="mt-1 text-[10px] opacity-70">{formatTime(message.created_at)}</p>
                         </div>
 
                         <div className="flex flex-wrap gap-1">
-                          {EMOJIS.map((emoji) => {
+                          {REACTION_EMOJIS.map((emoji) => {
                             const active = grouped.some(
                               (r) => r.emoji === emoji && r.member_id === currentMember?.id,
                             );
@@ -547,12 +708,14 @@ const Index = () => {
                                 key={`${message.id}-${emoji}`}
                                 type="button"
                                 onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`rounded-md border px-2 py-0.5 text-xs ${
-                                  active ? "bg-accent text-accent-foreground" : "bg-background"
+                                className={`rounded-md border px-2 py-0.5 text-xs transition-colors ${
+                                  active
+                                    ? "border-transparent bg-[hsl(var(--chat-reaction-active))] text-[hsl(var(--chat-reaction-active-foreground))]"
+                                    : "border-border bg-background/80 text-foreground"
                                 }`}
                                 aria-label={`React with ${emoji}`}
                               >
-                                {emoji} {counts[emoji] ? counts[emoji] : ""}
+                                {emoji} {counts[emoji] ?? ""}
                               </button>
                             );
                           })}
@@ -560,7 +723,7 @@ const Index = () => {
 
                         {isMe && (
                           <p className="text-[11px] text-muted-foreground">
-                            Seen by {Math.max((readCountByMessage.get(message.id) ?? 0) - 1, 0)}
+                            {readers.length > 0 ? `Seen by ${readers.join(", ")}` : "Delivered"}
                           </p>
                         )}
                       </div>
@@ -570,40 +733,48 @@ const Index = () => {
               </div>
             </ScrollArea>
 
-            <div className="h-5 text-xs text-muted-foreground" aria-live="polite">
-              {typingNames.length > 0 ? `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing...` : ""}
+            <div className="min-h-5 text-xs text-muted-foreground" aria-live="polite">
+              {typingNames.length > 0
+                ? `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing...`
+                : ""}
             </div>
 
             <Separator />
 
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleSend();
-              }}
-            >
-              <Input
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  void setTyping(true);
-
-                  if (typingTimeoutRef.current) {
-                    window.clearTimeout(typingTimeoutRef.current);
-                  }
-                  typingTimeoutRef.current = window.setTimeout(() => {
-                    void setTyping(false);
-                  }, 1200);
-                }}
-                placeholder="Type a message"
-                maxLength={1000}
-                autoComplete="off"
-              />
-              <Button type="submit" size="icon" aria-label="Send message">
-                <Send className="h-4 w-4" />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="secondary" className="gap-1 sm:w-auto" onClick={() => void sendLovePing()}>
+                <Heart className="h-4 w-4" /> Love ping
               </Button>
-            </form>
+
+              <form
+                className="flex flex-1 gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSend();
+                }}
+              >
+                <Input
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    void setTyping(true);
+
+                    if (typingTimeoutRef.current) {
+                      window.clearTimeout(typingTimeoutRef.current);
+                    }
+                    typingTimeoutRef.current = window.setTimeout(() => {
+                      void setTyping(false);
+                    }, 900);
+                  }}
+                  placeholder="Type a message"
+                  maxLength={1000}
+                  autoComplete="off"
+                />
+                <Button type="submit" size="icon" aria-label="Send message">
+                  <Send className="h-4 w-4" />
+                </Button>
+              </form>
+            </div>
           </CardContent>
         </Card>
       </section>
