@@ -103,3 +103,72 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .chat-shell {
+    background:
+      radial-gradient(circle at 10% 10%, hsl(var(--chat-bg-soft)) 0%, transparent 35%),
+      radial-gradient(circle at 90% 20%, hsl(var(--chat-bg-accent)) 0%, transparent 30%),
+      hsl(var(--chat-bg));
+  }
+
+  .chat-card {
+    background-color: hsl(var(--chat-surface));
+    border-color: hsl(var(--chat-surface-border));
+  }
+
+  .chat-topbar {
+    background-color: hsl(var(--chat-surface));
+  }
+
+  .chat-theme-classic {
+    --chat-bg: 210 40% 98%;
+    --chat-bg-soft: 214 90% 95%;
+    --chat-bg-accent: 262 82% 96%;
+    --chat-surface: 0 0% 100%;
+    --chat-surface-border: 214 32% 88%;
+    --chat-canvas: 210 40% 98%;
+    --chat-own-bubble: 222 47% 15%;
+    --chat-own-foreground: 210 40% 98%;
+    --chat-peer-bubble: 212 40% 93%;
+    --chat-peer-foreground: 222 47% 12%;
+    --chat-love-bubble: 346 78% 92%;
+    --chat-love-foreground: 336 42% 22%;
+    --chat-reaction-active: 262 83% 92%;
+    --chat-reaction-active-foreground: 262 45% 24%;
+  }
+
+  .chat-theme-romantic {
+    --chat-bg: 346 100% 97%;
+    --chat-bg-soft: 341 95% 90%;
+    --chat-bg-accent: 266 84% 92%;
+    --chat-surface: 0 0% 100%;
+    --chat-surface-border: 343 70% 88%;
+    --chat-canvas: 346 100% 98%;
+    --chat-own-bubble: 336 78% 47%;
+    --chat-own-foreground: 0 0% 100%;
+    --chat-peer-bubble: 342 62% 93%;
+    --chat-peer-foreground: 336 42% 22%;
+    --chat-love-bubble: 325 72% 57%;
+    --chat-love-foreground: 0 0% 100%;
+    --chat-reaction-active: 333 78% 91%;
+    --chat-reaction-active-foreground: 332 45% 26%;
+  }
+
+  .chat-theme-midnight {
+    --chat-bg: 229 42% 10%;
+    --chat-bg-soft: 246 46% 17%;
+    --chat-bg-accent: 194 82% 22%;
+    --chat-surface: 226 38% 13%;
+    --chat-surface-border: 224 30% 24%;
+    --chat-canvas: 226 36% 11%;
+    --chat-own-bubble: 262 79% 65%;
+    --chat-own-foreground: 240 33% 98%;
+    --chat-peer-bubble: 225 20% 23%;
+    --chat-peer-foreground: 210 40% 96%;
+    --chat-love-bubble: 337 74% 58%;
+    --chat-love-foreground: 0 0% 100%;
+    --chat-reaction-active: 262 62% 38%;
+    --chat-reaction-active-foreground: 252 100% 97%;
+  }
+}
