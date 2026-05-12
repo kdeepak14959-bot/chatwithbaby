@@ -106,52 +106,55 @@ All colors MUST be HSL.
 
 @layer components {
   .chat-shell {
-    --chat-bg: 215 50% 98%;
-    --chat-bg-soft: 210 70% 95%;
-    --chat-bg-accent: 272 75% 95%;
+    --chat-bg: 210 20% 98%;
+    --chat-bg-soft: 38 95% 94%;
+    --chat-bg-accent: 322 78% 94%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 216 33% 88%;
-    --chat-canvas: 213 46% 97%;
-    --chat-own-bubble: 228 66% 44%;
-    --chat-own-bubble-2: 255 72% 62%;
+    --chat-surface-border: 220 18% 90%;
+    --chat-canvas: 210 30% 98%;
+    --chat-own-bubble: 332 86% 54%;
+    --chat-own-bubble-2: 33 98% 57%;
     --chat-own-foreground: 210 40% 98%;
-    --chat-peer-bubble: 214 41% 92%;
-    --chat-peer-foreground: 222 47% 12%;
-    --chat-love-bubble: 338 86% 69%;
-    --chat-love-bubble-2: 313 80% 72%;
+    --chat-peer-bubble: 0 0% 100%;
+    --chat-peer-foreground: 223 20% 16%;
+    --chat-love-bubble: 340 88% 59%;
+    --chat-love-bubble-2: 286 78% 62%;
     --chat-love-foreground: 0 0% 100%;
-    --chat-reaction-active: 262 78% 90%;
-    --chat-reaction-active-foreground: 260 52% 24%;
-    --chat-glass: 0 0% 100% / 0.7;
-    --chat-glass-strong: 0 0% 100% / 0.86;
-    --chat-header-start: 224 71% 58%;
-    --chat-header-end: 272 80% 65%;
-    --chat-shadow-soft: 221 39% 20% / 0.08;
-    --chat-shadow-elevated: 223 45% 18% / 0.16;
+    --chat-reaction-active: 327 94% 92%;
+    --chat-reaction-active-foreground: 338 48% 25%;
+    --chat-glass: 0 0% 100% / 0.74;
+    --chat-glass-strong: 0 0% 100% / 0.92;
+    --chat-header-start: 338 88% 54%;
+    --chat-header-end: 32 96% 56%;
+    --chat-shadow-soft: 220 23% 20% / 0.1;
+    --chat-shadow-elevated: 224 34% 17% / 0.16;
     background:
-      radial-gradient(circle at 8% 8%, hsl(var(--chat-bg-soft) / 0.9) 0%, transparent 36%),
-      radial-gradient(circle at 92% 18%, hsl(var(--chat-bg-accent) / 0.85) 0%, transparent 32%),
+      radial-gradient(circle at 12% 10%, hsl(var(--chat-bg-soft) / 0.9) 0%, transparent 38%),
+      radial-gradient(circle at 88% 12%, hsl(var(--chat-bg-accent) / 0.82) 0%, transparent 34%),
       hsl(var(--chat-bg));
+    transition: background 260ms ease;
   }
 
   .chat-card {
     background-color: hsl(var(--chat-glass));
-    border: 1px solid hsl(var(--chat-surface-border) / 0.8);
+    border: 1px solid hsl(var(--chat-surface-border) / 0.78);
     border-radius: 20px;
     box-shadow:
-      0 12px 30px -18px hsl(var(--chat-shadow-elevated)),
+      0 20px 44px -28px hsl(var(--chat-shadow-elevated)),
       0 1px 0 hsl(var(--chat-surface) / 0.9) inset;
     backdrop-filter: blur(14px);
+    transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   }
 
   .chat-topbar {
     background:
-      linear-gradient(120deg, hsl(var(--chat-header-start) / 0.95), hsl(var(--chat-header-end) / 0.95)),
+      linear-gradient(118deg, hsl(var(--chat-header-start) / 0.96), hsl(var(--chat-header-end) / 0.96)),
       hsl(var(--chat-glass-strong));
     border-radius: 18px;
-    border: 1px solid hsl(var(--chat-surface) / 0.24);
-    box-shadow: 0 10px 24px -16px hsl(var(--chat-shadow-elevated));
+    border: 1px solid hsl(var(--chat-surface) / 0.28);
+    box-shadow: 0 14px 28px -18px hsl(var(--chat-shadow-elevated));
     backdrop-filter: blur(12px);
+    transition: background 260ms ease, box-shadow 220ms ease;
   }
 
   .chat-pill-group {
@@ -181,8 +184,9 @@ All colors MUST be HSL.
   .chat-glass {
     background-color: hsl(var(--chat-glass));
     border: 1px solid hsl(var(--chat-surface-border) / 0.82);
-    box-shadow: 0 10px 25px -18px hsl(var(--chat-shadow-soft));
+    box-shadow: 0 12px 26px -20px hsl(var(--chat-shadow-soft));
     backdrop-filter: blur(10px);
+    transition: background-color 220ms ease, border-color 220ms ease;
   }
 
   .chat-action-btn {
@@ -202,7 +206,7 @@ All colors MUST be HSL.
   .chat-bubble {
     border-radius: 18px;
     padding: 0.75rem 0.9rem;
-    box-shadow: 0 10px 20px -18px hsl(var(--chat-shadow-elevated));
+    box-shadow: 0 12px 24px -20px hsl(var(--chat-shadow-elevated));
   }
 
   .chat-bubble-own {
@@ -213,7 +217,7 @@ All colors MUST be HSL.
   .chat-bubble-peer {
     background-color: hsl(var(--chat-peer-bubble));
     color: hsl(var(--chat-peer-foreground));
-    border: 1px solid hsl(var(--chat-surface-border) / 0.76);
+    border: 1px solid hsl(var(--chat-surface-border) / 0.88);
   }
 
   .chat-bubble-love {
@@ -223,7 +227,7 @@ All colors MUST be HSL.
 
   .chat-reaction-chip {
     border-radius: 9999px;
-    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, border-color 140ms ease;
   }
 
   .chat-reaction-chip:hover {
