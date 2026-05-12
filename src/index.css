@@ -106,83 +106,219 @@ All colors MUST be HSL.
 
 @layer components {
   .chat-shell {
-    --chat-bg: 210 40% 98%;
-    --chat-bg-soft: 214 90% 95%;
-    --chat-bg-accent: 262 82% 96%;
+    --chat-bg: 215 50% 98%;
+    --chat-bg-soft: 210 70% 95%;
+    --chat-bg-accent: 272 75% 95%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 214 32% 88%;
-    --chat-canvas: 210 40% 98%;
-    --chat-own-bubble: 222 47% 15%;
+    --chat-surface-border: 216 33% 88%;
+    --chat-canvas: 213 46% 97%;
+    --chat-own-bubble: 228 66% 44%;
+    --chat-own-bubble-2: 255 72% 62%;
     --chat-own-foreground: 210 40% 98%;
-    --chat-peer-bubble: 212 40% 93%;
+    --chat-peer-bubble: 214 41% 92%;
     --chat-peer-foreground: 222 47% 12%;
-    --chat-love-bubble: 346 78% 92%;
-    --chat-love-foreground: 336 42% 22%;
-    --chat-reaction-active: 262 83% 92%;
-    --chat-reaction-active-foreground: 262 45% 24%;
+    --chat-love-bubble: 338 86% 69%;
+    --chat-love-bubble-2: 313 80% 72%;
+    --chat-love-foreground: 0 0% 100%;
+    --chat-reaction-active: 262 78% 90%;
+    --chat-reaction-active-foreground: 260 52% 24%;
+    --chat-glass: 0 0% 100% / 0.7;
+    --chat-glass-strong: 0 0% 100% / 0.86;
+    --chat-header-start: 224 71% 58%;
+    --chat-header-end: 272 80% 65%;
+    --chat-shadow-soft: 221 39% 20% / 0.08;
+    --chat-shadow-elevated: 223 45% 18% / 0.16;
     background:
-      radial-gradient(circle at 10% 10%, hsl(var(--chat-bg-soft)) 0%, transparent 35%),
-      radial-gradient(circle at 90% 20%, hsl(var(--chat-bg-accent)) 0%, transparent 30%),
+      radial-gradient(circle at 8% 8%, hsl(var(--chat-bg-soft) / 0.9) 0%, transparent 36%),
+      radial-gradient(circle at 92% 18%, hsl(var(--chat-bg-accent) / 0.85) 0%, transparent 32%),
       hsl(var(--chat-bg));
   }
 
   .chat-card {
-    background-color: hsl(var(--chat-surface));
-    border-color: hsl(var(--chat-surface-border));
+    background-color: hsl(var(--chat-glass));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.8);
+    border-radius: 20px;
+    box-shadow:
+      0 12px 30px -18px hsl(var(--chat-shadow-elevated)),
+      0 1px 0 hsl(var(--chat-surface) / 0.9) inset;
+    backdrop-filter: blur(14px);
   }
 
   .chat-topbar {
-    background-color: hsl(var(--chat-surface));
+    background:
+      linear-gradient(120deg, hsl(var(--chat-header-start) / 0.95), hsl(var(--chat-header-end) / 0.95)),
+      hsl(var(--chat-glass-strong));
+    border-radius: 18px;
+    border: 1px solid hsl(var(--chat-surface) / 0.24);
+    box-shadow: 0 10px 24px -16px hsl(var(--chat-shadow-elevated));
+    backdrop-filter: blur(12px);
+  }
+
+  .chat-pill-group {
+    background-color: hsl(var(--chat-glass-strong));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.9);
+    border-radius: 9999px;
+    box-shadow: 0 8px 18px -16px hsl(var(--chat-shadow-soft));
+  }
+
+  .chat-theme-pill {
+    border-radius: 9999px;
+    transition: all 220ms ease;
+  }
+
+  .chat-theme-pill:hover {
+    transform: translateY(-1px);
+  }
+
+  .chat-theme-pill-active {
+    background: linear-gradient(120deg, hsl(var(--chat-header-start)), hsl(var(--chat-header-end)));
+    color: hsl(var(--chat-own-foreground));
+    box-shadow:
+      0 0 0 1px hsl(var(--chat-surface) / 0.35) inset,
+      0 0 18px -8px hsl(var(--chat-header-end));
+  }
+
+  .chat-glass {
+    background-color: hsl(var(--chat-glass));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.82);
+    box-shadow: 0 10px 25px -18px hsl(var(--chat-shadow-soft));
+    backdrop-filter: blur(10px);
+  }
+
+  .chat-action-btn {
+    border-radius: 9999px;
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+
+  .chat-action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -14px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-message-in {
+    animation: chat-message-in 260ms ease;
+  }
+
+  .chat-bubble {
+    border-radius: 18px;
+    padding: 0.75rem 0.9rem;
+    box-shadow: 0 10px 20px -18px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-bubble-own {
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble)), hsl(var(--chat-own-bubble-2)));
+    color: hsl(var(--chat-own-foreground));
+  }
+
+  .chat-bubble-peer {
+    background-color: hsl(var(--chat-peer-bubble));
+    color: hsl(var(--chat-peer-foreground));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.76);
+  }
+
+  .chat-bubble-love {
+    background: linear-gradient(125deg, hsl(var(--chat-love-bubble)), hsl(var(--chat-love-bubble-2)));
+    color: hsl(var(--chat-love-foreground));
+  }
+
+  .chat-reaction-chip {
+    border-radius: 9999px;
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  }
+
+  .chat-reaction-chip:hover {
+    transform: translateY(-1px) scale(1.03);
+    box-shadow: 0 6px 14px -12px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-reaction-chip:active {
+    transform: scale(0.97);
+  }
+
+  @keyframes chat-message-in {
+    0% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .chat-theme-classic {
-    --chat-bg: 210 40% 98%;
-    --chat-bg-soft: 214 90% 95%;
-    --chat-bg-accent: 262 82% 96%;
+    --chat-bg: 215 50% 98%;
+    --chat-bg-soft: 210 70% 95%;
+    --chat-bg-accent: 272 75% 95%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 214 32% 88%;
-    --chat-canvas: 210 40% 98%;
-    --chat-own-bubble: 222 47% 15%;
+    --chat-surface-border: 216 33% 88%;
+    --chat-canvas: 213 46% 97%;
+    --chat-own-bubble: 228 66% 44%;
+    --chat-own-bubble-2: 255 72% 62%;
     --chat-own-foreground: 210 40% 98%;
-    --chat-peer-bubble: 212 40% 93%;
+    --chat-peer-bubble: 214 41% 92%;
     --chat-peer-foreground: 222 47% 12%;
-    --chat-love-bubble: 346 78% 92%;
-    --chat-love-foreground: 336 42% 22%;
-    --chat-reaction-active: 262 83% 92%;
-    --chat-reaction-active-foreground: 262 45% 24%;
+    --chat-love-bubble: 338 86% 69%;
+    --chat-love-bubble-2: 313 80% 72%;
+    --chat-love-foreground: 0 0% 100%;
+    --chat-reaction-active: 262 78% 90%;
+    --chat-reaction-active-foreground: 260 52% 24%;
+    --chat-glass: 0 0% 100% / 0.7;
+    --chat-glass-strong: 0 0% 100% / 0.86;
+    --chat-header-start: 224 71% 58%;
+    --chat-header-end: 272 80% 65%;
+    --chat-shadow-soft: 221 39% 20% / 0.08;
+    --chat-shadow-elevated: 223 45% 18% / 0.16;
   }
 
   .chat-theme-romantic {
-    --chat-bg: 346 100% 97%;
-    --chat-bg-soft: 341 95% 90%;
-    --chat-bg-accent: 266 84% 92%;
+    --chat-bg: 340 100% 97%;
+    --chat-bg-soft: 332 96% 91%;
+    --chat-bg-accent: 282 86% 91%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 343 70% 88%;
-    --chat-canvas: 346 100% 98%;
-    --chat-own-bubble: 336 78% 47%;
+    --chat-surface-border: 342 68% 87%;
+    --chat-canvas: 343 100% 98%;
+    --chat-own-bubble: 335 78% 48%;
+    --chat-own-bubble-2: 296 76% 62%;
     --chat-own-foreground: 0 0% 100%;
-    --chat-peer-bubble: 342 62% 93%;
+    --chat-peer-bubble: 338 60% 93%;
     --chat-peer-foreground: 336 42% 22%;
-    --chat-love-bubble: 325 72% 57%;
+    --chat-love-bubble: 346 82% 62%;
+    --chat-love-bubble-2: 318 84% 66%;
     --chat-love-foreground: 0 0% 100%;
-    --chat-reaction-active: 333 78% 91%;
-    --chat-reaction-active-foreground: 332 45% 26%;
+    --chat-reaction-active: 334 78% 90%;
+    --chat-reaction-active-foreground: 332 48% 25%;
+    --chat-glass: 0 0% 100% / 0.68;
+    --chat-glass-strong: 0 0% 100% / 0.82;
+    --chat-header-start: 339 88% 60%;
+    --chat-header-end: 291 84% 66%;
+    --chat-shadow-soft: 336 45% 24% / 0.1;
+    --chat-shadow-elevated: 334 53% 28% / 0.2;
   }
 
   .chat-theme-midnight {
-    --chat-bg: 229 42% 10%;
-    --chat-bg-soft: 246 46% 17%;
-    --chat-bg-accent: 194 82% 22%;
-    --chat-surface: 226 38% 13%;
-    --chat-surface-border: 224 30% 24%;
-    --chat-canvas: 226 36% 11%;
-    --chat-own-bubble: 262 79% 65%;
+    --chat-bg: 231 45% 10%;
+    --chat-bg-soft: 252 46% 17%;
+    --chat-bg-accent: 195 79% 24%;
+    --chat-surface: 228 37% 13%;
+    --chat-surface-border: 226 30% 24%;
+    --chat-canvas: 228 37% 11%;
+    --chat-own-bubble: 258 81% 64%;
+    --chat-own-bubble-2: 214 78% 56%;
     --chat-own-foreground: 240 33% 98%;
-    --chat-peer-bubble: 225 20% 23%;
+    --chat-peer-bubble: 226 19% 23%;
     --chat-peer-foreground: 210 40% 96%;
-    --chat-love-bubble: 337 74% 58%;
+    --chat-love-bubble: 334 77% 58%;
+    --chat-love-bubble-2: 282 75% 62%;
     --chat-love-foreground: 0 0% 100%;
-    --chat-reaction-active: 262 62% 38%;
-    --chat-reaction-active-foreground: 252 100% 97%;
+    --chat-reaction-active: 261 61% 39%;
+    --chat-reaction-active-foreground: 251 100% 97%;
+    --chat-glass: 230 34% 14% / 0.74;
+    --chat-glass-strong: 230 35% 15% / 0.88;
+    --chat-header-start: 258 77% 62%;
+    --chat-header-end: 201 78% 50%;
+    --chat-shadow-soft: 231 39% 3% / 0.22;
+    --chat-shadow-elevated: 230 50% 2% / 0.42;
   }
 }
