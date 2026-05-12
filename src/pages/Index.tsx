@@ -540,22 +540,22 @@ const Index = () => {
     return (
       <main className="chat-shell min-h-screen bg-background text-foreground">
         <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
-          <Card className="chat-card border-border/70 shadow-sm w-full">
-            <CardHeader>
-              <div className="mb-3 flex items-center justify-between gap-2">
+          <Card className="chat-card w-full overflow-hidden border-border/70">
+            <CardHeader className="space-y-3 pb-4">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <MessageCircleHeart className="h-5 w-5 text-primary" aria-hidden="true" />
-                  <Badge variant="secondary">Private room chat</Badge>
+                  <Badge variant="secondary" className="rounded-full">Private room chat</Badge>
                 </div>
-                <Badge variant="outline" className="gap-1">
+                <Badge variant="outline" className="gap-1 rounded-full bg-background/60 backdrop-blur-sm">
                   <Sparkles className="h-3.5 w-3.5" /> Couples mode
                 </Badge>
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight">Secret Code Chat</h1>
-              <CardDescription>Join instantly with room code, no signup needed.</CardDescription>
+              <h1 className="text-2xl font-semibold leading-tight tracking-tight md:text-[1.75rem]">Secret Code Chat</h1>
+              <CardDescription className="text-sm">Join instantly with room code, no signup needed.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
+            <CardContent className="space-y-5 pt-1">
+              <div className="space-y-2.5">
                 <label htmlFor="name" className="text-sm font-medium">
                   Your name
                 </label>
@@ -569,7 +569,7 @@ const Index = () => {
               </div>
 
               <Tabs value={tab} onValueChange={(value) => setTab(value as "join" | "create")}>
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="chat-glass grid h-auto w-full grid-cols-2 rounded-2xl p-1">
                   <TabsTrigger value="join">Join room</TabsTrigger>
                   <TabsTrigger value="create">Create room</TabsTrigger>
                 </TabsList>
@@ -581,7 +581,7 @@ const Index = () => {
                     placeholder="Enter room code"
                     maxLength={16}
                   />
-                  <Button className="w-full" onClick={handleJoinRoom} disabled={isBusy}>
+                  <Button className="chat-action-btn w-full rounded-2xl" onClick={handleJoinRoom} disabled={isBusy}>
                     Join with code
                   </Button>
                 </TabsContent>
@@ -590,6 +590,7 @@ const Index = () => {
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant={isCreatingRandom ? "default" : "secondary"}
+                      className="chat-action-btn rounded-2xl"
                       onClick={() => setIsCreatingRandom(true)}
                       type="button"
                     >
@@ -597,6 +598,7 @@ const Index = () => {
                     </Button>
                     <Button
                       variant={isCreatingRandom ? "secondary" : "default"}
+                      className="chat-action-btn rounded-2xl"
                       onClick={() => setIsCreatingRandom(false)}
                       type="button"
                     >
@@ -613,7 +615,7 @@ const Index = () => {
                     />
                   )}
 
-                  <Button className="w-full" onClick={handleCreateRoom} disabled={isBusy}>
+                  <Button className="chat-action-btn w-full rounded-2xl" onClick={handleCreateRoom} disabled={isBusy}>
                     Create private room
                   </Button>
                 </TabsContent>
@@ -628,25 +630,43 @@ const Index = () => {
   return (
     <main className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground`}>
       <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-5">
-        <header className="chat-topbar border-border/80 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 md:p-3">
-          <div>
-            <h1 className="text-lg font-semibold md:text-xl">Room {currentRoom.code}</h1>
-            <p className="text-xs text-muted-foreground md:text-sm">Private chat for up to 5 people</p>
+        <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
+          <div className="space-y-1">
+            <h1 className="text-lg font-semibold tracking-tight text-primary-foreground md:text-xl">Room {currentRoom.code}</h1>
+            <p className="text-xs text-primary-foreground/85 md:text-sm">Private chat for up to 5 people</p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Badge variant="secondary" className="gap-1">
-              <Users className="h-3.5 w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
-            </Badge>
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
+              <div className="flex -space-x-1.5">
+                {members
+                  .filter((m) => m.is_online)
+                  .slice(0, 3)
+                  .map((member) => (
+                    <span
+                      key={member.id}
+                      className="flex h-6 w-6 items-center justify-center rounded-full border border-background bg-secondary text-[10px] font-semibold"
+                      title={member.nickname}
+                    >
+                      {member.nickname.slice(0, 1).toUpperCase()}
+                    </span>
+                  ))}
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Users className="h-3.5 w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
+              </span>
+            </div>
 
-            <div className="flex items-center gap-1 rounded-md border border-border/80 bg-background/70 p-1">
-              <Palette className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <div className="chat-pill-group flex items-center gap-1 p-1">
+              <Palette className="ml-1 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {THEME_OPTIONS.map((option) => (
                 <Button
                   key={option.id}
-                  variant={activeTheme === option.id ? "default" : "ghost"}
+                  variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-xs"
+                  className={`chat-theme-pill h-7 px-3 text-xs ${
+                    activeTheme === option.id ? "chat-theme-pill-active" : "text-foreground/80 hover:bg-background/55"
+                  }`}
                   onClick={() => void updateRoomTheme(option.id)}
                 >
                   {option.label}
@@ -655,21 +675,31 @@ const Index = () => {
             </div>
 
             {notificationPermission !== "granted" && (
-              <Button variant="outline" size="sm" className="gap-1" onClick={() => void requestNotifications()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="chat-action-btn rounded-full bg-background/85 text-foreground hover:bg-background"
+                onClick={() => void requestNotifications()}
+              >
                 <Bell className="h-3.5 w-3.5" /> Alerts
               </Button>
             )}
 
-            <Button variant="outline" size="sm" onClick={() => void leaveRoom()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="chat-action-btn rounded-full bg-background/85 text-foreground hover:bg-background"
+              onClick={() => void leaveRoom()}
+            >
               Leave
             </Button>
           </div>
         </header>
 
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3">
-            <ScrollArea className="min-h-0 flex-1 rounded-md border border-border/70 bg-[hsl(var(--chat-canvas))]">
-              <div className="space-y-3 p-3 md:p-4">
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:gap-3.5 md:p-4">
+            <ScrollArea className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
+              <div className="space-y-4 p-3 md:p-4">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
                   const isLovePing = message.message_type === "love_ping";
@@ -682,23 +712,23 @@ const Index = () => {
                   const readers = (seenByMessage.get(message.id) ?? []).filter((name) => name !== currentMember.nickname);
 
                   return (
-                    <article key={message.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[88%] space-y-1 ${isMe ? "items-end" : "items-start"}`}>
+                    <article key={message.id} className={`chat-message-in flex ${isMe ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[88%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
                         <div
-                          className={`rounded-md px-3 py-2 shadow-sm ${
+                          className={`chat-bubble ${
                             isLovePing
-                              ? "bg-[hsl(var(--chat-love-bubble))] text-[hsl(var(--chat-love-foreground))]"
+                              ? "chat-bubble-love"
                               : isMe
-                                ? "bg-[hsl(var(--chat-own-bubble))] text-[hsl(var(--chat-own-foreground))]"
-                                : "bg-[hsl(var(--chat-peer-bubble))] text-[hsl(var(--chat-peer-foreground))]"
+                                ? "chat-bubble-own"
+                                : "chat-bubble-peer"
                           }`}
                         >
-                          <p className="text-[11px] opacity-80">{message.sender_name}</p>
-                          <p className="break-words text-sm md:text-[15px]">{message.content}</p>
-                          <p className="mt-1 text-[10px] opacity-70">{formatTime(message.created_at)}</p>
+                          <p className="text-[11px] font-medium opacity-85">{message.sender_name}</p>
+                          <p className="break-words pt-0.5 text-sm leading-relaxed md:text-[15px]">{message.content}</p>
+                          <p className="mt-1.5 text-[10px] opacity-75">{formatTime(message.created_at)}</p>
                         </div>
 
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1.5">
                           {REACTION_EMOJIS.map((emoji) => {
                             const active = grouped.some(
                               (r) => r.emoji === emoji && r.member_id === currentMember?.id,
@@ -708,10 +738,10 @@ const Index = () => {
                                 key={`${message.id}-${emoji}`}
                                 type="button"
                                 onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`rounded-md border px-2 py-0.5 text-xs transition-colors ${
+                                className={`chat-reaction-chip border px-2.5 py-1 text-xs ${
                                   active
                                     ? "border-transparent bg-[hsl(var(--chat-reaction-active))] text-[hsl(var(--chat-reaction-active-foreground))]"
-                                    : "border-border bg-background/80 text-foreground"
+                                    : "border-border bg-background/85 text-foreground hover:bg-background"
                                 }`}
                                 aria-label={`React with ${emoji}`}
                               >
@@ -722,7 +752,7 @@ const Index = () => {
                         </div>
 
                         {isMe && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="px-0.5 text-[11px] text-muted-foreground">
                             {readers.length > 0 ? `Seen by ${readers.join(", ")}` : "Delivered"}
                           </p>
                         )}
@@ -733,7 +763,7 @@ const Index = () => {
               </div>
             </ScrollArea>
 
-            <div className="min-h-5 text-xs text-muted-foreground" aria-live="polite">
+            <div className="chat-glass min-h-5 rounded-full px-3 py-1 text-xs text-muted-foreground" aria-live="polite">
               {typingNames.length > 0
                 ? `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing...`
                 : ""}
@@ -742,7 +772,12 @@ const Index = () => {
             <Separator />
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="secondary" className="gap-1 sm:w-auto" onClick={() => void sendLovePing()}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="chat-action-btn rounded-2xl gap-1 sm:w-auto"
+                onClick={() => void sendLovePing()}
+              >
                 <Heart className="h-4 w-4" /> Love ping
               </Button>
 
@@ -754,6 +789,7 @@ const Index = () => {
                 }}
               >
                 <Input
+                  className="h-11 rounded-2xl border-border/80 bg-background/90"
                   value={draft}
                   onChange={(e) => {
                     setDraft(e.target.value);
@@ -770,7 +806,7 @@ const Index = () => {
                   maxLength={1000}
                   autoComplete="off"
                 />
-                <Button type="submit" size="icon" aria-label="Send message">
+                <Button type="submit" size="icon" className="chat-action-btn h-11 w-11 rounded-2xl" aria-label="Send message">
                   <Send className="h-4 w-4" />
                 </Button>
               </form>
