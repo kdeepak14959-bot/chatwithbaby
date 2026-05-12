@@ -541,18 +541,24 @@ const Index = () => {
       <main className="chat-shell min-h-screen bg-background text-foreground">
         <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
           <Card className="chat-card w-full overflow-hidden border-border/70">
-            <CardHeader className="space-y-3 pb-4">
+            <CardHeader className="space-y-3 pb-5">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <MessageCircleHeart className="h-5 w-5 text-primary" aria-hidden="true" />
-                  <Badge variant="secondary" className="rounded-full">Private room chat</Badge>
+                  <Badge variant="secondary" className="rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs backdrop-blur-sm">
+                    Private room chat
+                  </Badge>
                 </div>
-                <Badge variant="outline" className="gap-1 rounded-full bg-background/60 backdrop-blur-sm">
+                <Badge variant="outline" className="gap-1 rounded-full border-border/70 bg-background/75 px-3 py-1 backdrop-blur-sm">
                   <Sparkles className="h-3.5 w-3.5" /> Couples mode
                 </Badge>
               </div>
-              <h1 className="text-2xl font-semibold leading-tight tracking-tight md:text-[1.75rem]">Secret Code Chat</h1>
-              <CardDescription className="text-sm">Join instantly with room code, no signup needed.</CardDescription>
+              <h1 className="bg-gradient-to-r from-primary to-foreground bg-clip-text text-2xl font-semibold leading-tight text-transparent md:text-[1.78rem]">
+                Insta Style Private Chat
+              </h1>
+              <CardDescription className="text-sm leading-relaxed text-muted-foreground/95">
+                Join instantly with room code and start a premium real-time chat.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 pt-1">
               <div className="space-y-2.5">
@@ -560,6 +566,7 @@ const Index = () => {
                   Your name
                 </label>
                 <Input
+                  className="h-11 rounded-[18px] border-border/80 bg-background/90"
                   id="name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -568,14 +575,19 @@ const Index = () => {
                 />
               </div>
 
-              <Tabs value={tab} onValueChange={(value) => setTab(value as "join" | "create")}>
+              <Tabs value={tab} onValueChange={(value) => setTab(value as "join" | "create")}> 
                 <TabsList className="chat-glass grid h-auto w-full grid-cols-2 rounded-2xl p-1">
-                  <TabsTrigger value="join">Join room</TabsTrigger>
-                  <TabsTrigger value="create">Create room</TabsTrigger>
+                  <TabsTrigger value="join" className="rounded-xl data-[state=active]:bg-background/95 data-[state=active]:shadow-md">
+                    Join room
+                  </TabsTrigger>
+                  <TabsTrigger value="create" className="rounded-xl data-[state=active]:bg-background/95 data-[state=active]:shadow-md">
+                    Create room
+                  </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="join" className="mt-4 space-y-3">
                   <Input
+                    className="h-11 rounded-[18px] border-border/80 bg-background/90"
                     value={roomCode}
                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                     placeholder="Enter room code"
@@ -608,6 +620,7 @@ const Index = () => {
 
                   {!isCreatingRandom && (
                     <Input
+                      className="h-11 rounded-[18px] border-border/80 bg-background/90"
                       value={customCode}
                       onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
                       placeholder="Choose code (4-16 chars)"
@@ -633,11 +646,11 @@ const Index = () => {
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
           <div className="space-y-1">
             <h1 className="text-lg font-semibold tracking-tight text-primary-foreground md:text-xl">Room {currentRoom.code}</h1>
-            <p className="text-xs text-primary-foreground/85 md:text-sm">Private chat for up to 5 people</p>
+            <p className="text-xs text-primary-foreground/85 md:text-sm">Instagram-style private chat</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">
-            <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
+              <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
               <div className="flex -space-x-1.5">
                 {members
                   .filter((m) => m.is_online)
@@ -645,7 +658,7 @@ const Index = () => {
                   .map((member) => (
                     <span
                       key={member.id}
-                      className="flex h-6 w-6 items-center justify-center rounded-full border border-background bg-secondary text-[10px] font-semibold"
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-background/90 bg-background/95 text-[10px] font-semibold text-foreground shadow-sm"
                       title={member.nickname}
                     >
                       {member.nickname.slice(0, 1).toUpperCase()}
@@ -721,11 +734,11 @@ const Index = () => {
                               : isMe
                                 ? "chat-bubble-own"
                                 : "chat-bubble-peer"
-                          }`}
+                          } ${isMe ? "rounded-[20px_20px_8px_20px]" : "rounded-[20px_20px_20px_8px]"}`}
                         >
-                          <p className="text-[11px] font-medium opacity-85">{message.sender_name}</p>
+                          <p className="text-[11px] font-semibold opacity-85">{message.sender_name}</p>
                           <p className="break-words pt-0.5 text-sm leading-relaxed md:text-[15px]">{message.content}</p>
-                          <p className="mt-1.5 text-[10px] opacity-75">{formatTime(message.created_at)}</p>
+                          <p className="mt-1.5 text-[10px] opacity-70">{formatTime(message.created_at)}</p>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">
@@ -738,10 +751,10 @@ const Index = () => {
                                 key={`${message.id}-${emoji}`}
                                 type="button"
                                 onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`chat-reaction-chip border px-2.5 py-1 text-xs ${
+                                className={`chat-reaction-chip border px-2.5 py-1 text-xs font-medium ${
                                   active
                                     ? "border-transparent bg-[hsl(var(--chat-reaction-active))] text-[hsl(var(--chat-reaction-active-foreground))]"
-                                    : "border-border bg-background/85 text-foreground hover:bg-background"
+                                    : "border-border/80 bg-background/90 text-foreground hover:bg-background"
                                 }`}
                                 aria-label={`React with ${emoji}`}
                               >
@@ -763,7 +776,7 @@ const Index = () => {
               </div>
             </ScrollArea>
 
-            <div className="chat-glass min-h-5 rounded-full px-3 py-1 text-xs text-muted-foreground" aria-live="polite">
+            <div className="chat-glass min-h-5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
               {typingNames.length > 0
                 ? `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing...`
                 : ""}
@@ -775,7 +788,7 @@ const Index = () => {
               <Button
                 type="button"
                 variant="secondary"
-                className="chat-action-btn rounded-2xl gap-1 sm:w-auto"
+                className="chat-action-btn gap-1 rounded-2xl border border-border/70 bg-background/85 sm:w-auto"
                 onClick={() => void sendLovePing()}
               >
                 <Heart className="h-4 w-4" /> Love ping
@@ -789,7 +802,7 @@ const Index = () => {
                 }}
               >
                 <Input
-                  className="h-11 rounded-2xl border-border/80 bg-background/90"
+                  className="h-11 rounded-full border-border/80 bg-background/92 px-4"
                   value={draft}
                   onChange={(e) => {
                     setDraft(e.target.value);
@@ -806,7 +819,7 @@ const Index = () => {
                   maxLength={1000}
                   autoComplete="off"
                 />
-                <Button type="submit" size="icon" className="chat-action-btn h-11 w-11 rounded-2xl" aria-label="Send message">
+                <Button type="submit" size="icon" className="chat-action-btn h-11 w-11 rounded-full" aria-label="Send message">
                   <Send className="h-4 w-4" />
                 </Button>
               </form>
