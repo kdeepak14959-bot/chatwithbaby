@@ -257,17 +257,74 @@ All colors MUST be HSL.
   }
 
   .chat-reaction-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 2.2rem;
+    white-space: nowrap;
+    border: 1px solid hsl(var(--chat-surface-border) / 0.86);
+    background-color: hsl(var(--chat-glass-strong));
+    color: hsl(var(--foreground));
     border-radius: 9999px;
-    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, border-color 140ms ease;
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
   }
 
   .chat-reaction-chip:hover {
-    transform: translateY(-1px) scale(1.03);
-    box-shadow: 0 6px 14px -12px hsl(var(--chat-shadow-elevated));
+    transform: translateY(-1px) scale(1.04);
+    box-shadow:
+      0 8px 18px -14px hsl(var(--chat-shadow-elevated)),
+      0 0 0 1px hsl(var(--chat-surface) / 0.42) inset;
   }
 
   .chat-reaction-chip:active {
     transform: scale(0.97);
+  }
+
+  .chat-reaction-chip-idle {
+    border-color: hsl(var(--chat-surface-border) / 0.88);
+    background-color: hsl(var(--chat-glass-strong));
+    color: hsl(var(--foreground));
+  }
+
+  .chat-reaction-chip-active {
+    border-color: transparent;
+    background:
+      linear-gradient(
+        130deg,
+        hsl(var(--chat-reaction-active)),
+        hsl(var(--chat-header-end) / 0.45)
+      );
+    color: hsl(var(--chat-reaction-active-foreground));
+    box-shadow: 0 10px 20px -16px hsl(var(--chat-header-end));
+  }
+
+  .chat-reaction-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.15rem 0.05rem 0.25rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-reaction-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .chat-reaction-bar {
+      gap: 0.4rem;
+      padding: 0.15rem 0.05rem 0.3rem;
+    }
+
+    .chat-reaction-chip {
+      min-width: 2rem;
+      padding-left: 0.55rem;
+      padding-right: 0.55rem;
+    }
   }
 
   @keyframes chat-message-in {
