@@ -754,6 +754,7 @@ const Index = () => {
                   ref={messageInputRef}
                   className="chat-dm-input h-10 rounded-full border-0 bg-transparent px-3.5"
                   value={draft}
+                  onFocus={() => keepLatestVisible("auto")}
                   onChange={(e) => {
                     setDraft(e.target.value);
                     void setTyping(true);
