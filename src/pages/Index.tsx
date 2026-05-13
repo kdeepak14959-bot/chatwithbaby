@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json, Tables } from "@/integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,12 +10,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Bell, Heart, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
+import { Bell, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
 type ChatMessage = Tables<"chat_messages">;
-type MessageReaction = Tables<"message_reactions">;
 type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
@@ -40,7 +39,6 @@ const roomCodeSchema = z
   .regex(/^[A-Z0-9_-]{4,16}$/);
 const messageSchema = z.string().trim().min(1).max(1000);
 
-const REACTION_EMOJIS = ["❤️", "💋", "🫶", "🥰", "💖", "😂", "🔥"];
 const TOKEN_KEY = "private-chat-participant-token";
 
 const getParticipantToken = () => {
@@ -82,7 +80,6 @@ const Index = () => {
   const [currentMember, setCurrentMember] = useState<RoomMember | null>(null);
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [reactions, setReactions] = useState<MessageReaction[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [typingStates, setTypingStates] = useState<TypingState[]>([]);
 
@@ -96,11 +93,20 @@ const Index = () => {
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
+  const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
 
   const participantToken = useMemo(getParticipantToken, []);
 
   const inRoom = Boolean(currentRoom && currentMember);
   const activeTheme = normalizeTheme(currentRoom?.theme);
+
+  const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
+    const viewport = messagesScrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]",
+    ) as HTMLDivElement | null;
+    if (!viewport) return;
+    viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+  };
 
   useEffect(() => {
     setIsThemeSwitching(true);
@@ -195,21 +201,6 @@ const Index = () => {
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "message_reactions", filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          if (payload.eventType === "DELETE") {
-            setReactions((prev) => prev.filter((r) => r.id !== (payload.old as MessageReaction).id));
-            return;
-          }
-          const incoming = payload.new as MessageReaction;
-          setReactions((prev) => {
-            const without = prev.filter((r) => r.id !== incoming.id);
-            return [...without, incoming];
-          });
-        },
-      )
-      .on(
-        "postgres_changes",
         { event: "*", schema: "public", table: "message_reads", filter: `room_id=eq.${roomId}` },
         (payload) => {
           if (payload.eventType !== "INSERT") return;
@@ -235,21 +226,19 @@ const Index = () => {
   };
 
   const loadRoomData = async (roomId: string) => {
-    const [membersRes, messagesRes, reactionsRes, readsRes, typingRes] = await Promise.all([
+    const [membersRes, messagesRes, readsRes, typingRes] = await Promise.all([
       supabase.from("room_members").select("*").eq("room_id", roomId).order("joined_at", { ascending: true }),
       supabase.from("chat_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(100),
-      supabase.from("message_reactions").select("*").eq("room_id", roomId),
       supabase.from("message_reads").select("*").eq("room_id", roomId),
       supabase.from("typing_states").select("*").eq("room_id", roomId),
     ]);
 
-    if (membersRes.error || messagesRes.error || reactionsRes.error || readsRes.error || typingRes.error) {
+    if (membersRes.error || messagesRes.error || readsRes.error || typingRes.error) {
       throw new Error("Failed to load room data");
     }
 
     setMembers(membersRes.data ?? []);
     setMessages(messagesRes.data ?? []);
-    setReactions(reactionsRes.data ?? []);
     setReads(readsRes.data ?? []);
     setTypingStates(typingRes.data ?? []);
   };
@@ -413,54 +402,6 @@ const Index = () => {
     }
   };
 
-  const sendLovePing = async () => {
-    if (!currentRoom || !currentMember) return;
-
-    const metadata: Json = {
-      pulse: true,
-      sentAt: new Date().toISOString(),
-    };
-
-    const res = await supabase.from("chat_messages").insert({
-      room_id: currentRoom.id,
-      member_id: currentMember.id,
-      sender_name: currentMember.nickname,
-      content: "sent a love ping ❤️",
-      message_type: "love_ping",
-      metadata,
-    });
-
-    if (res.error) {
-      toast.error("Could not send love ping");
-      return;
-    }
-
-    await supabase
-      .from("chat_rooms")
-      .update({ last_active_at: new Date().toISOString() })
-      .eq("id", currentRoom.id);
-  };
-
-  const toggleReaction = async (messageId: string, emoji: string) => {
-    if (!currentRoom || !currentMember) return;
-
-    const existing = reactions.find(
-      (r) => r.message_id === messageId && r.member_id === currentMember.id && r.emoji === emoji,
-    );
-
-    if (existing) {
-      await supabase.from("message_reactions").delete().eq("id", existing.id);
-      return;
-    }
-
-    await supabase.from("message_reactions").insert({
-      room_id: currentRoom.id,
-      message_id: messageId,
-      member_id: currentMember.id,
-      emoji,
-    });
-  };
-
   const leaveRoom = async () => {
     if (!currentMember || !currentRoom) return;
     await supabase
@@ -476,7 +417,6 @@ const Index = () => {
     setCurrentMember(null);
     setMembers([]);
     setMessages([]);
-    setReactions([]);
     setReads([]);
     setTypingStates([]);
     lastNotifiedMessageRef.current = null;
@@ -514,7 +454,7 @@ const Index = () => {
     if (!isBackground) return;
 
     const title = `Room ${currentRoom.code}`;
-    const body = latest.message_type === "love_ping" ? `${latest.sender_name} sent a love ping ❤️` : `${latest.sender_name}: ${latest.content}`;
+    const body = `${latest.sender_name}: ${latest.content}`;
 
     const notification = new Notification(title, { body, tag: `chat-room-${currentRoom.id}` });
     notification.onclick = () => {
@@ -547,6 +487,33 @@ const Index = () => {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!inRoom) return;
+    window.requestAnimationFrame(() => keepLatestVisible("auto"));
+  }, [inRoom, messages.length]);
+
+  useEffect(() => {
+    if (!inRoom || document.activeElement !== messageInputRef.current) return;
+    window.requestAnimationFrame(() => keepLatestVisible("auto"));
+  }, [draft, inRoom]);
+
+  useEffect(() => {
+    if (!inRoom || !window.visualViewport) return;
+
+    const handleViewportShift = () => {
+      if (document.activeElement !== messageInputRef.current) return;
+      window.requestAnimationFrame(() => keepLatestVisible("auto"));
+    };
+
+    window.visualViewport.addEventListener("resize", handleViewportShift);
+    window.visualViewport.addEventListener("scroll", handleViewportShift);
+
+    return () => {
+      window.visualViewport?.removeEventListener("resize", handleViewportShift);
+      window.visualViewport?.removeEventListener("scroll", handleViewportShift);
+    };
+  }, [inRoom]);
 
   if (!inRoom) {
     return (
