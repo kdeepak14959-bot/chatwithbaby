@@ -135,6 +135,10 @@ All colors MUST be HSL.
     transition: background 260ms ease;
   }
 
+  .chat-theme-switching {
+    animation: chat-theme-switch 320ms ease;
+  }
+
   .chat-card {
     background-color: hsl(var(--chat-glass));
     border: 1px solid hsl(var(--chat-surface-border) / 0.78);
@@ -200,7 +204,34 @@ All colors MUST be HSL.
   }
 
   .chat-message-in {
-    animation: chat-message-in 260ms ease;
+    animation: chat-message-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: bottom center;
+  }
+
+  .typing-indicator-enter {
+    animation: typing-indicator-enter 180ms ease-out;
+  }
+
+  .typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  .typing-dot {
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 9999px;
+    background-color: hsl(var(--muted-foreground) / 0.85);
+    animation: chat-typing-bounce 900ms ease-in-out infinite;
+  }
+
+  .typing-dot:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  .typing-dot:nth-child(3) {
+    animation-delay: 240ms;
   }
 
   .chat-bubble {
@@ -248,6 +279,48 @@ All colors MUST be HSL.
     100% {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes chat-typing-bounce {
+    0%,
+    80%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.45;
+    }
+
+    40% {
+      transform: translateY(-2px);
+      opacity: 1;
+    }
+  }
+
+  @keyframes typing-indicator-enter {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes chat-theme-switch {
+    0% {
+      filter: saturate(0.9) brightness(0.98);
+      transform: translateZ(0);
+    }
+
+    50% {
+      filter: saturate(1.06) brightness(1.01);
+    }
+
+    100% {
+      filter: saturate(1) brightness(1);
+      transform: translateZ(0);
     }
   }
 

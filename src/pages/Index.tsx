@@ -90,6 +90,7 @@ const Index = () => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     return Notification.permission;
   });
+  const [isThemeSwitching, setIsThemeSwitching] = useState(false);
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -99,6 +100,12 @@ const Index = () => {
 
   const inRoom = Boolean(currentRoom && currentMember);
   const activeTheme = normalizeTheme(currentRoom?.theme);
+
+  useEffect(() => {
+    setIsThemeSwitching(true);
+    const timeout = window.setTimeout(() => setIsThemeSwitching(false), 320);
+    return () => window.clearTimeout(timeout);
+  }, [activeTheme]);
 
   const typingNames = useMemo(() => {
     if (!currentMember) return [];
@@ -641,7 +648,11 @@ const Index = () => {
   }
 
   return (
-    <main className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground`}>
+    <main
+      className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground ${
+        isThemeSwitching ? "chat-theme-switching" : ""
+      }`}
+    >
       <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-5">
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
           <div className="space-y-1">
@@ -777,9 +788,16 @@ const Index = () => {
             </ScrollArea>
 
             <div className="chat-glass min-h-5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
-              {typingNames.length > 0
-                ? `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing...`
-                : ""}
+              {typingNames.length > 0 && (
+                <span className="typing-indicator-enter inline-flex items-center gap-2">
+                  <span>{`${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing`}</span>
+                  <span className="typing-dots" aria-hidden="true">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                  </span>
+                </span>
+              )}
             </div>
 
             <Separator />
