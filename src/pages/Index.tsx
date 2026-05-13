@@ -621,11 +621,11 @@ const Index = () => {
 
   return (
     <main
-      className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground ${
+      className={`chat-shell chat-theme-${activeTheme} h-[100dvh] overflow-hidden text-foreground ${
         isThemeSwitching ? "chat-theme-switching" : ""
       }`}
     >
-      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
+      <section className="container mx-auto flex h-full max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
           <div className="space-y-1">
             <h1 className="text-[17px] font-semibold leading-tight text-primary-foreground md:text-[18px]">Room {currentRoom.code}</h1>
@@ -694,16 +694,10 @@ const Index = () => {
 
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
           <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3.5">
-            <ScrollArea className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
+            <ScrollArea ref={messagesScrollAreaRef} className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
               <div className="space-y-3.5 px-2.5 py-3 md:space-y-4 md:px-3.5 md:py-3.5">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
-                  const isLovePing = message.message_type === "love_ping";
-                  const grouped = reactions.filter((r) => r.message_id === message.id);
-                  const counts = grouped.reduce<Record<string, number>>((acc, reaction) => {
-                    acc[reaction.emoji] = (acc[reaction.emoji] ?? 0) + 1;
-                    return acc;
-                  }, {});
 
                   const readers = (seenByMessage.get(message.id) ?? []).filter((name) => name !== currentMember.nickname);
 
@@ -712,42 +706,15 @@ const Index = () => {
                       <div className={`max-w-[84%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
                         <div
                           className={`chat-bubble ${
-                            isLovePing
-                              ? "chat-bubble-love"
-                              : isMe
-                                ? "chat-bubble-own"
-                                : "chat-bubble-peer"
+                            isMe
+                              ? "chat-bubble-own"
+                              : "chat-bubble-peer"
                           } ${isMe ? "rounded-[20px_20px_8px_20px]" : "rounded-[20px_20px_20px_8px]"}`}
                         >
                           <p className="text-[11px] font-semibold leading-none opacity-80">{message.sender_name}</p>
                           <p className="break-words pt-1 text-[15px] leading-[1.35]">{message.content}</p>
                           <p className="mt-1.5 text-[10px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
-
-                        <div className="chat-reaction-bar" role="group" aria-label="Message reactions">
-                          {REACTION_EMOJIS.map((emoji) => {
-                            const active = grouped.some(
-                              (r) => r.emoji === emoji && r.member_id === currentMember?.id,
-                            );
-                            return (
-                              <button
-                                key={`${message.id}-${emoji}`}
-                                type="button"
-                                onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`chat-reaction-chip px-2.5 py-1 text-xs font-medium ${
-                                  active
-                                    ? "chat-reaction-chip-active"
-                                    : "chat-reaction-chip-idle"
-                                }`}
-                                aria-label={`React with ${emoji}`}
-                              >
-                                <span>{emoji}</span>
-                                {counts[emoji] ? <span>{counts[emoji]}</span> : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-
                         {isMe && (
                           <p className="px-0.5 text-[11px] text-muted-foreground">
                             {readers.length > 0 ? `Seen by ${readers.join(", ")}` : "Delivered"}
@@ -776,15 +743,6 @@ const Index = () => {
             <Separator />
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button
-                type="button"
-                variant="secondary"
-                className="chat-action-btn gap-1 rounded-2xl border border-border/70 bg-background/85 sm:w-auto"
-                onClick={() => void sendLovePing()}
-              >
-                <Heart className="h-4 w-4" /> Love ping
-              </Button>
-
               <form
                 className="chat-dm-composer flex flex-1 items-center gap-2 rounded-full px-2 py-1.5"
                 onSubmit={(e) => {
