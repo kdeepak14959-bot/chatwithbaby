@@ -203,6 +203,47 @@ All colors MUST be HSL.
     box-shadow: 0 8px 18px -14px hsl(var(--chat-shadow-elevated));
   }
 
+  .chat-dm-composer {
+    background-color: hsl(var(--chat-glass-strong));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.84);
+    box-shadow: 0 10px 22px -18px hsl(var(--chat-shadow-soft));
+    backdrop-filter: blur(10px);
+    transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+
+  .chat-dm-composer:focus-within {
+    border-color: hsl(var(--chat-header-start) / 0.45);
+    box-shadow:
+      0 0 0 1px hsl(var(--chat-header-start) / 0.3),
+      0 12px 26px -20px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-dm-input {
+    font-size: 15px;
+    line-height: 1.2;
+    color: hsl(var(--foreground));
+  }
+
+  .chat-dm-input::placeholder {
+    color: hsl(var(--muted-foreground) / 0.9);
+    font-size: 14px;
+  }
+
+  .chat-dm-input:focus-visible {
+    box-shadow: none;
+    outline: none;
+  }
+
+  .chat-send-btn {
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble)), hsl(var(--chat-own-bubble-2)));
+    color: hsl(var(--chat-own-foreground));
+    box-shadow: 0 10px 16px -12px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-send-btn:hover {
+    box-shadow: 0 14px 20px -14px hsl(var(--chat-shadow-elevated));
+  }
+
   .chat-message-in {
     animation: chat-message-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
     transform-origin: bottom center;

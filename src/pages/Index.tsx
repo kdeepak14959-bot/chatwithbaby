@@ -95,6 +95,7 @@ const Index = () => {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
+  const messageInputRef = useRef<HTMLInputElement | null>(null);
 
   const participantToken = useMemo(getParticipantToken, []);
 
@@ -405,6 +406,10 @@ const Index = () => {
         .eq("id", currentRoom.id);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send message");
+    } finally {
+      window.requestAnimationFrame(() => {
+        messageInputRef.current?.focus();
+      });
     }
   };
 
@@ -653,11 +658,11 @@ const Index = () => {
         isThemeSwitching ? "chat-theme-switching" : ""
       }`}
     >
-      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-5">
+      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
           <div className="space-y-1">
-            <h1 className="text-lg font-semibold tracking-tight text-primary-foreground md:text-xl">Room {currentRoom.code}</h1>
-            <p className="text-xs text-primary-foreground/85 md:text-sm">Instagram-style private chat</p>
+            <h1 className="text-[17px] font-semibold leading-tight text-primary-foreground md:text-[18px]">Room {currentRoom.code}</h1>
+            <p className="text-[12px] font-medium text-primary-foreground/85 md:text-[13px]">Instagram-style private chat</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -721,9 +726,9 @@ const Index = () => {
         </header>
 
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:gap-3.5 md:p-4">
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3.5">
             <ScrollArea className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
-              <div className="space-y-4 p-3 md:p-4">
+              <div className="space-y-3.5 px-2.5 py-3 md:space-y-4 md:px-3.5 md:py-3.5">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
                   const isLovePing = message.message_type === "love_ping";
@@ -737,7 +742,7 @@ const Index = () => {
 
                   return (
                     <article key={message.id} className={`chat-message-in flex ${isMe ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[88%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
+                      <div className={`max-w-[84%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
                         <div
                           className={`chat-bubble ${
                             isLovePing
@@ -747,9 +752,9 @@ const Index = () => {
                                 : "chat-bubble-peer"
                           } ${isMe ? "rounded-[20px_20px_8px_20px]" : "rounded-[20px_20px_20px_8px]"}`}
                         >
-                          <p className="text-[11px] font-semibold opacity-85">{message.sender_name}</p>
-                          <p className="break-words pt-0.5 text-sm leading-relaxed md:text-[15px]">{message.content}</p>
-                          <p className="mt-1.5 text-[10px] opacity-70">{formatTime(message.created_at)}</p>
+                          <p className="text-[11px] font-semibold leading-none opacity-80">{message.sender_name}</p>
+                          <p className="break-words pt-1 text-[15px] leading-[1.35]">{message.content}</p>
+                          <p className="mt-1.5 text-[10px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
 
                         <div className="chat-reaction-bar" role="group" aria-label="Message reactions">
@@ -803,7 +808,7 @@ const Index = () => {
 
             <Separator />
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Button
                 type="button"
                 variant="secondary"
@@ -814,14 +819,15 @@ const Index = () => {
               </Button>
 
               <form
-                className="flex flex-1 gap-2"
+                className="chat-dm-composer flex flex-1 items-center gap-2 rounded-full px-2 py-1.5"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void handleSend();
                 }}
               >
                 <Input
-                  className="h-11 rounded-full border-border/80 bg-background/92 px-4"
+                  ref={messageInputRef}
+                  className="chat-dm-input h-10 rounded-full border-0 bg-transparent px-3.5"
                   value={draft}
                   onChange={(e) => {
                     setDraft(e.target.value);
@@ -838,7 +844,13 @@ const Index = () => {
                   maxLength={1000}
                   autoComplete="off"
                 />
-                <Button type="submit" size="icon" className="chat-action-btn h-11 w-11 rounded-full" aria-label="Send message">
+                <Button
+                  type="submit"
+                  size="icon"
+                  className="chat-send-btn chat-action-btn h-9 w-9 rounded-full"
+                  aria-label="Send message"
+                  onMouseDown={(e) => e.preventDefault()}
+                >
                   <Send className="h-4 w-4" />
                 </Button>
               </form>
