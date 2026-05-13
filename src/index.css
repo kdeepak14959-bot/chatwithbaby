@@ -232,7 +232,6 @@ All colors MUST be HSL.
   .chat-dm-input:focus-visible {
     box-shadow: none;
     outline: none;
-    ring: 0;
   }
 
   .chat-send-btn {
