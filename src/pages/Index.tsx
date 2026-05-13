@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json, Tables } from "@/integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,12 +10,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Bell, Heart, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
+import { Bell, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
 type ChatMessage = Tables<"chat_messages">;
-type MessageReaction = Tables<"message_reactions">;
 type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
@@ -40,7 +39,6 @@ const roomCodeSchema = z
   .regex(/^[A-Z0-9_-]{4,16}$/);
 const messageSchema = z.string().trim().min(1).max(1000);
 
-const REACTION_EMOJIS = ["❤️", "💋", "🫶", "🥰", "💖", "😂", "🔥"];
 const TOKEN_KEY = "private-chat-participant-token";
 
 const getParticipantToken = () => {
@@ -82,7 +80,6 @@ const Index = () => {
   const [currentMember, setCurrentMember] = useState<RoomMember | null>(null);
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [reactions, setReactions] = useState<MessageReaction[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [typingStates, setTypingStates] = useState<TypingState[]>([]);
 
@@ -96,11 +93,20 @@ const Index = () => {
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
+  const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
 
   const participantToken = useMemo(getParticipantToken, []);
 
   const inRoom = Boolean(currentRoom && currentMember);
   const activeTheme = normalizeTheme(currentRoom?.theme);
+
+  const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
+    const viewport = messagesScrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]",
+    ) as HTMLDivElement | null;
+    if (!viewport) return;
+    viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+  };
 
   useEffect(() => {
     setIsThemeSwitching(true);
@@ -195,21 +201,6 @@ const Index = () => {
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "message_reactions", filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          if (payload.eventType === "DELETE") {
-            setReactions((prev) => prev.filter((r) => r.id !== (payload.old as MessageReaction).id));
-            return;
-          }
-          const incoming = payload.new as MessageReaction;
-          setReactions((prev) => {
-            const without = prev.filter((r) => r.id !== incoming.id);
-            return [...without, incoming];
-          });
-        },
-      )
-      .on(
-        "postgres_changes",
         { event: "*", schema: "public", table: "message_reads", filter: `room_id=eq.${roomId}` },
         (payload) => {
           if (payload.eventType !== "INSERT") return;
@@ -235,21 +226,19 @@ const Index = () => {
   };
 
   const loadRoomData = async (roomId: string) => {
-    const [membersRes, messagesRes, reactionsRes, readsRes, typingRes] = await Promise.all([
+    const [membersRes, messagesRes, readsRes, typingRes] = await Promise.all([
       supabase.from("room_members").select("*").eq("room_id", roomId).order("joined_at", { ascending: true }),
       supabase.from("chat_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(100),
-      supabase.from("message_reactions").select("*").eq("room_id", roomId),
       supabase.from("message_reads").select("*").eq("room_id", roomId),
       supabase.from("typing_states").select("*").eq("room_id", roomId),
     ]);
 
-    if (membersRes.error || messagesRes.error || reactionsRes.error || readsRes.error || typingRes.error) {
+    if (membersRes.error || messagesRes.error || readsRes.error || typingRes.error) {
       throw new Error("Failed to load room data");
     }
 
     setMembers(membersRes.data ?? []);
     setMessages(messagesRes.data ?? []);
-    setReactions(reactionsRes.data ?? []);
     setReads(readsRes.data ?? []);
     setTypingStates(typingRes.data ?? []);
   };
@@ -413,54 +402,6 @@ const Index = () => {
     }
   };
 
-  const sendLovePing = async () => {
-    if (!currentRoom || !currentMember) return;
-
-    const metadata: Json = {
-      pulse: true,
-      sentAt: new Date().toISOString(),
-    };
-
-    const res = await supabase.from("chat_messages").insert({
-      room_id: currentRoom.id,
-      member_id: currentMember.id,
-      sender_name: currentMember.nickname,
-      content: "sent a love ping ❤️",
-      message_type: "love_ping",
-      metadata,
-    });
-
-    if (res.error) {
-      toast.error("Could not send love ping");
-      return;
-    }
-
-    await supabase
-      .from("chat_rooms")
-      .update({ last_active_at: new Date().toISOString() })
-      .eq("id", currentRoom.id);
-  };
-
-  const toggleReaction = async (messageId: string, emoji: string) => {
-    if (!currentRoom || !currentMember) return;
-
-    const existing = reactions.find(
-      (r) => r.message_id === messageId && r.member_id === currentMember.id && r.emoji === emoji,
-    );
-
-    if (existing) {
-      await supabase.from("message_reactions").delete().eq("id", existing.id);
-      return;
-    }
-
-    await supabase.from("message_reactions").insert({
-      room_id: currentRoom.id,
-      message_id: messageId,
-      member_id: currentMember.id,
-      emoji,
-    });
-  };
-
   const leaveRoom = async () => {
     if (!currentMember || !currentRoom) return;
     await supabase
@@ -476,7 +417,6 @@ const Index = () => {
     setCurrentMember(null);
     setMembers([]);
     setMessages([]);
-    setReactions([]);
     setReads([]);
     setTypingStates([]);
     lastNotifiedMessageRef.current = null;
@@ -514,7 +454,7 @@ const Index = () => {
     if (!isBackground) return;
 
     const title = `Room ${currentRoom.code}`;
-    const body = latest.message_type === "love_ping" ? `${latest.sender_name} sent a love ping ❤️` : `${latest.sender_name}: ${latest.content}`;
+    const body = `${latest.sender_name}: ${latest.content}`;
 
     const notification = new Notification(title, { body, tag: `chat-room-${currentRoom.id}` });
     notification.onclick = () => {
@@ -547,6 +487,33 @@ const Index = () => {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!inRoom) return;
+    window.requestAnimationFrame(() => keepLatestVisible("auto"));
+  }, [inRoom, messages.length]);
+
+  useEffect(() => {
+    if (!inRoom || document.activeElement !== messageInputRef.current) return;
+    window.requestAnimationFrame(() => keepLatestVisible("auto"));
+  }, [draft, inRoom]);
+
+  useEffect(() => {
+    if (!inRoom || !window.visualViewport) return;
+
+    const handleViewportShift = () => {
+      if (document.activeElement !== messageInputRef.current) return;
+      window.requestAnimationFrame(() => keepLatestVisible("auto"));
+    };
+
+    window.visualViewport.addEventListener("resize", handleViewportShift);
+    window.visualViewport.addEventListener("scroll", handleViewportShift);
+
+    return () => {
+      window.visualViewport?.removeEventListener("resize", handleViewportShift);
+      window.visualViewport?.removeEventListener("scroll", handleViewportShift);
+    };
+  }, [inRoom]);
 
   if (!inRoom) {
     return (
@@ -654,11 +621,11 @@ const Index = () => {
 
   return (
     <main
-      className={`chat-shell chat-theme-${activeTheme} min-h-screen text-foreground ${
+      className={`chat-shell chat-theme-${activeTheme} h-[100dvh] overflow-hidden text-foreground ${
         isThemeSwitching ? "chat-theme-switching" : ""
       }`}
     >
-      <section className="container mx-auto flex min-h-screen max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
+      <section className="container mx-auto flex h-full max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
           <div className="space-y-1">
             <h1 className="text-[17px] font-semibold leading-tight text-primary-foreground md:text-[18px]">Room {currentRoom.code}</h1>
@@ -727,16 +694,10 @@ const Index = () => {
 
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
           <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3.5">
-            <ScrollArea className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
+            <ScrollArea ref={messagesScrollAreaRef} className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
               <div className="space-y-3.5 px-2.5 py-3 md:space-y-4 md:px-3.5 md:py-3.5">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
-                  const isLovePing = message.message_type === "love_ping";
-                  const grouped = reactions.filter((r) => r.message_id === message.id);
-                  const counts = grouped.reduce<Record<string, number>>((acc, reaction) => {
-                    acc[reaction.emoji] = (acc[reaction.emoji] ?? 0) + 1;
-                    return acc;
-                  }, {});
 
                   const readers = (seenByMessage.get(message.id) ?? []).filter((name) => name !== currentMember.nickname);
 
@@ -745,42 +706,15 @@ const Index = () => {
                       <div className={`max-w-[84%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
                         <div
                           className={`chat-bubble ${
-                            isLovePing
-                              ? "chat-bubble-love"
-                              : isMe
-                                ? "chat-bubble-own"
-                                : "chat-bubble-peer"
+                            isMe
+                              ? "chat-bubble-own"
+                              : "chat-bubble-peer"
                           } ${isMe ? "rounded-[20px_20px_8px_20px]" : "rounded-[20px_20px_20px_8px]"}`}
                         >
                           <p className="text-[11px] font-semibold leading-none opacity-80">{message.sender_name}</p>
                           <p className="break-words pt-1 text-[15px] leading-[1.35]">{message.content}</p>
                           <p className="mt-1.5 text-[10px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
-
-                        <div className="chat-reaction-bar" role="group" aria-label="Message reactions">
-                          {REACTION_EMOJIS.map((emoji) => {
-                            const active = grouped.some(
-                              (r) => r.emoji === emoji && r.member_id === currentMember?.id,
-                            );
-                            return (
-                              <button
-                                key={`${message.id}-${emoji}`}
-                                type="button"
-                                onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`chat-reaction-chip px-2.5 py-1 text-xs font-medium ${
-                                  active
-                                    ? "chat-reaction-chip-active"
-                                    : "chat-reaction-chip-idle"
-                                }`}
-                                aria-label={`React with ${emoji}`}
-                              >
-                                <span>{emoji}</span>
-                                {counts[emoji] ? <span>{counts[emoji]}</span> : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-
                         {isMe && (
                           <p className="px-0.5 text-[11px] text-muted-foreground">
                             {readers.length > 0 ? `Seen by ${readers.join(", ")}` : "Delivered"}
@@ -809,15 +743,6 @@ const Index = () => {
             <Separator />
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button
-                type="button"
-                variant="secondary"
-                className="chat-action-btn gap-1 rounded-2xl border border-border/70 bg-background/85 sm:w-auto"
-                onClick={() => void sendLovePing()}
-              >
-                <Heart className="h-4 w-4" /> Love ping
-              </Button>
-
               <form
                 className="chat-dm-composer flex flex-1 items-center gap-2 rounded-full px-2 py-1.5"
                 onSubmit={(e) => {
@@ -829,6 +754,7 @@ const Index = () => {
                   ref={messageInputRef}
                   className="chat-dm-input h-10 rounded-full border-0 bg-transparent px-3.5"
                   value={draft}
+                  onFocus={() => keepLatestVisible("auto")}
                   onChange={(e) => {
                     setDraft(e.target.value);
                     void setTyping(true);
