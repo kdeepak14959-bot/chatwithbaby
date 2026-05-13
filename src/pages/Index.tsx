@@ -752,7 +752,7 @@ const Index = () => {
                           <p className="mt-1.5 text-[10px] opacity-70">{formatTime(message.created_at)}</p>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="chat-reaction-bar" role="group" aria-label="Message reactions">
                           {REACTION_EMOJIS.map((emoji) => {
                             const active = grouped.some(
                               (r) => r.emoji === emoji && r.member_id === currentMember?.id,
@@ -762,14 +762,15 @@ const Index = () => {
                                 key={`${message.id}-${emoji}`}
                                 type="button"
                                 onClick={() => void toggleReaction(message.id, emoji)}
-                                className={`chat-reaction-chip border px-2.5 py-1 text-xs font-medium ${
+                                className={`chat-reaction-chip px-2.5 py-1 text-xs font-medium ${
                                   active
-                                    ? "border-transparent bg-[hsl(var(--chat-reaction-active))] text-[hsl(var(--chat-reaction-active-foreground))]"
-                                    : "border-border/80 bg-background/90 text-foreground hover:bg-background"
+                                    ? "chat-reaction-chip-active"
+                                    : "chat-reaction-chip-idle"
                                 }`}
                                 aria-label={`React with ${emoji}`}
                               >
-                                {emoji} {counts[emoji] ?? ""}
+                                <span>{emoji}</span>
+                                {counts[emoji] ? <span>{counts[emoji]}</span> : null}
                               </button>
                             );
                           })}
