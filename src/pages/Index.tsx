@@ -452,6 +452,8 @@ const Index = () => {
 
     channelRef.current?.unsubscribe();
     channelRef.current = null;
+    readObserverRef.current?.disconnect();
+    pendingReadIdsRef.current.clear();
 
     setCurrentRoom(null);
     setCurrentMember(null);
@@ -548,6 +550,7 @@ const Index = () => {
   useEffect(
     () => () => {
       channelRef.current?.unsubscribe();
+      readObserverRef.current?.disconnect();
       if (typingTimeoutRef.current) {
         window.clearTimeout(typingTimeoutRef.current);
       }
