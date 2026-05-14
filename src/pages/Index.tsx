@@ -94,6 +94,9 @@ const Index = () => {
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
   const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
+  const messageNodeRefs = useRef<Record<string, HTMLElement | null>>({});
+  const readObserverRef = useRef<IntersectionObserver | null>(null);
+  const pendingReadIdsRef = useRef<Set<string>>(new Set());
 
   const participantToken = useMemo(getParticipantToken, []);
 
@@ -106,6 +109,43 @@ const Index = () => {
     ) as HTMLDivElement | null;
     if (!viewport) return;
     viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+  };
+
+  const markMessagesAsSeen = async (messageIds: string[]) => {
+    if (!currentRoom || !currentMember || messageIds.length === 0) return;
+
+    const existingReadKeys = new Set(reads.map((read) => `${read.message_id}:${read.member_id}`));
+    const incomingIds = new Set(messageIds);
+    const unseenPayload = messages
+      .filter((message) => incomingIds.has(message.id))
+      .filter((message) => message.member_id !== currentMember.id)
+      .filter((message) => !existingReadKeys.has(`${message.id}:${currentMember.id}`))
+      .filter((message) => !pendingReadIdsRef.current.has(message.id))
+      .map((message) => ({
+        room_id: currentRoom.id,
+        message_id: message.id,
+        member_id: currentMember.id,
+        read_at: new Date().toISOString(),
+      }));
+
+    if (unseenPayload.length === 0) return;
+
+    unseenPayload.forEach((read) => pendingReadIdsRef.current.add(read.message_id));
+
+    const { data, error } = await supabase
+      .from("message_reads")
+      .upsert(unseenPayload, { onConflict: "message_id,member_id" })
+      .select("*");
+
+    unseenPayload.forEach((read) => pendingReadIdsRef.current.delete(read.message_id));
+
+    if (error || !data) return;
+
+    setReads((prev) => {
+      const known = new Set(prev.map((read) => `${read.message_id}:${read.member_id}`));
+      const incoming = data.filter((read) => !known.has(`${read.message_id}:${read.member_id}`));
+      return incoming.length > 0 ? [...prev, ...incoming] : prev;
+    });
   };
 
   useEffect(() => {
@@ -412,6 +452,8 @@ const Index = () => {
 
     channelRef.current?.unsubscribe();
     channelRef.current = null;
+    readObserverRef.current?.disconnect();
+    pendingReadIdsRef.current.clear();
 
     setCurrentRoom(null);
     setCurrentMember(null);
@@ -423,23 +465,50 @@ const Index = () => {
   };
 
   useEffect(() => {
-    if (!currentRoom || !currentMember || messages.length === 0) return;
+    const activeIds = new Set(messages.map((message) => message.id));
+    Object.keys(messageNodeRefs.current).forEach((messageId) => {
+      if (!activeIds.has(messageId)) {
+        delete messageNodeRefs.current[messageId];
+      }
+    });
+  }, [messages]);
 
-    const known = new Set(reads.map((r) => `${r.message_id}:${r.member_id}`));
-    const unread = messages
-      .filter((m) => m.member_id !== currentMember.id)
-      .filter((m) => !known.has(`${m.id}:${currentMember.id}`))
-      .map((m) => ({
-        room_id: currentRoom.id,
-        message_id: m.id,
-        member_id: currentMember.id,
-        read_at: new Date().toISOString(),
-      }));
+  useEffect(() => {
+    if (!inRoom) return;
 
-    if (unread.length === 0) return;
+    const viewport = messagesScrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]",
+    ) as HTMLElement | null;
 
-    void supabase.from("message_reads").upsert(unread, { onConflict: "message_id,member_id" });
-  }, [messages, currentRoom, currentMember, reads]);
+    if (!viewport) return;
+
+    readObserverRef.current?.disconnect();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleIds = entries
+          .filter((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.65)
+          .map((entry) => (entry.target as HTMLElement).dataset.messageId)
+          .filter((messageId): messageId is string => Boolean(messageId));
+
+        if (visibleIds.length > 0) {
+          void markMessagesAsSeen(visibleIds);
+        }
+      },
+      {
+        root: viewport,
+        threshold: [0.65],
+      },
+    );
+
+    readObserverRef.current = observer;
+
+    Object.values(messageNodeRefs.current).forEach((node) => {
+      if (node) observer.observe(node);
+    });
+
+    return () => observer.disconnect();
+  }, [inRoom, messages, currentMember, currentRoom, reads]);
 
   useEffect(() => {
     if (!currentRoom || !currentMember) return;
@@ -481,6 +550,7 @@ const Index = () => {
   useEffect(
     () => () => {
       channelRef.current?.unsubscribe();
+      readObserverRef.current?.disconnect();
       if (typingTimeoutRef.current) {
         window.clearTimeout(typingTimeoutRef.current);
       }
@@ -702,7 +772,14 @@ const Index = () => {
                   const readers = (seenByMessage.get(message.id) ?? []).filter((name) => name !== currentMember.nickname);
 
                   return (
-                    <article key={message.id} className={`chat-message-in flex ${isMe ? "justify-end" : "justify-start"}`}>
+                    <article
+                      key={message.id}
+                      data-message-id={message.id}
+                      ref={(node) => {
+                        messageNodeRefs.current[message.id] = node;
+                      }}
+                      className={`chat-message-in flex ${isMe ? "justify-end" : "justify-start"}`}
+                    >
                       <div className={`max-w-[84%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
                         <div
                           className={`chat-bubble ${
