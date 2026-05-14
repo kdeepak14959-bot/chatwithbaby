@@ -88,6 +88,7 @@ const Index = () => {
     return Notification.permission;
   });
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
+  const [isThemeUpdating, setIsThemeUpdating] = useState(false);
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -298,6 +299,11 @@ const Index = () => {
 
   const updateRoomTheme = async (theme: ChatTheme) => {
     if (!currentRoom) return;
+    if (normalizeTheme(currentRoom.theme) === theme) return;
+
+    const previousTheme = normalizeTheme(currentRoom.theme);
+    setCurrentRoom((prev) => (prev ? { ...prev, theme } : prev));
+    setIsThemeUpdating(true);
 
     const { error } = await supabase
       .from("chat_rooms")
@@ -305,11 +311,13 @@ const Index = () => {
       .eq("id", currentRoom.id);
 
     if (error) {
+      setCurrentRoom((prev) => (prev ? { ...prev, theme: previousTheme } : prev));
       toast.error("Could not update theme");
+      setIsThemeUpdating(false);
       return;
     }
 
-    setCurrentRoom((prev) => (prev ? { ...prev, theme } : prev));
+    setIsThemeUpdating(false);
   };
 
   const joinRoomByCode = async (codeInput: string) => {
@@ -728,8 +736,11 @@ const Index = () => {
               {THEME_OPTIONS.map((option) => (
                 <Button
                   key={option.id}
+                  type="button"
                   variant="ghost"
                   size="sm"
+                  aria-pressed={activeTheme === option.id}
+                  disabled={isThemeUpdating}
                   className={`chat-theme-pill h-7 px-3 text-xs ${
                     activeTheme === option.id ? "chat-theme-pill-active" : "text-foreground/80 hover:bg-background/55"
                   }`}
