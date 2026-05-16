@@ -871,19 +871,6 @@ const Index = () => {
               </div>
             </ScrollArea>
 
-            <div className="chat-glass min-h-5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
-              {typingNames.length > 0 && (
-                <span className="typing-indicator-enter inline-flex items-center gap-2">
-                  <span>{`${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing`}</span>
-                  <span className="typing-dots" aria-hidden="true">
-                    <span className="typing-dot" />
-                    <span className="typing-dot" />
-                    <span className="typing-dot" />
-                  </span>
-                </span>
-              )}
-            </div>
-
             <Separator />
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
