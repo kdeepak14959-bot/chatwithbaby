@@ -203,6 +203,82 @@ All colors MUST be HSL.
     box-shadow: 0 8px 18px -14px hsl(var(--chat-shadow-elevated));
   }
 
+  .chat-settings-trigger {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.82);
+    box-shadow: 0 10px 20px -16px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-settings-panel {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.9);
+    border-radius: 20px;
+    background-color: hsl(var(--chat-glass-strong));
+    box-shadow:
+      0 22px 38px -26px hsl(var(--chat-shadow-elevated)),
+      0 1px 0 hsl(var(--chat-surface) / 0.86) inset;
+    backdrop-filter: blur(14px);
+  }
+
+  .chat-settings-section {
+    background-color: hsl(var(--chat-glass));
+    border: 1px solid hsl(var(--chat-surface-border) / 0.84);
+  }
+
+  .chat-settings-theme-option {
+    border: 1px solid transparent;
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .chat-settings-theme-option:hover {
+    transform: translateY(-1px);
+  }
+
+  .chat-settings-theme-option-idle {
+    border-color: hsl(var(--chat-surface-border) / 0.78);
+    background-color: hsl(var(--chat-glass));
+  }
+
+  .chat-settings-theme-option-idle:hover {
+    background-color: hsl(var(--chat-glass-strong));
+  }
+
+  .chat-settings-theme-option-active {
+    border-color: hsl(var(--chat-header-start) / 0.5);
+    background: linear-gradient(130deg, hsl(var(--chat-header-start) / 0.14), hsl(var(--chat-header-end) / 0.15));
+    box-shadow: 0 10px 20px -20px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-settings-theme-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.5rem;
+    width: 1.5rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--chat-surface-border) / 0.85);
+    color: transparent;
+    background-color: hsl(var(--chat-surface) / 0.66);
+    transition: all 180ms ease;
+  }
+
+  .chat-settings-theme-indicator.is-active {
+    border-color: transparent;
+    color: hsl(var(--chat-own-foreground));
+    background: linear-gradient(130deg, hsl(var(--chat-header-start)), hsl(var(--chat-header-end)));
+    box-shadow: 0 10px 16px -14px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-settings-leave {
+    color: hsl(var(--destructive));
+    border: 1px solid hsl(var(--destructive) / 0.16);
+    background-color: hsl(var(--destructive) / 0.06);
+  }
+
+  .chat-settings-leave:hover {
+    color: hsl(var(--destructive));
+    background-color: hsl(var(--destructive) / 0.1);
+    border-color: hsl(var(--destructive) / 0.22);
+  }
+
   .chat-dm-composer {
     background-color: hsl(var(--chat-glass-strong));
     border: 1px solid hsl(var(--chat-surface-border) / 0.84);
@@ -495,5 +571,13 @@ All colors MUST be HSL.
     --chat-header-end: 30 90% 54%;
     --chat-shadow-soft: 231 39% 3% / 0.22;
     --chat-shadow-elevated: 230 50% 2% / 0.42;
+  }
+
+  .chat-theme-midnight .chat-settings-theme-option-idle {
+    background-color: hsl(var(--chat-surface) / 0.76);
+  }
+
+  .chat-theme-midnight .chat-settings-theme-option-idle:hover {
+    background-color: hsl(var(--chat-surface) / 0.92);
   }
 }
