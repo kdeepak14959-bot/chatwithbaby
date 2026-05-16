@@ -9,8 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
-import { Bell, MessageCircleHeart, Palette, Send, Sparkles, Users } from "lucide-react";
+import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Users } from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
@@ -30,6 +31,12 @@ const THEME_OPTIONS: ThemeOption[] = [
   { id: "romantic", label: "Romantic" },
   { id: "midnight", label: "Midnight" },
 ];
+
+const THEME_DESCRIPTIONS: Record<ChatTheme, string> = {
+  classic: "Balanced light",
+  romantic: "Soft pink glow",
+  midnight: "Deep dark mode",
+};
 
 const nameSchema = z.string().trim().min(1).max(32);
 const roomCodeSchema = z
@@ -711,7 +718,7 @@ const Index = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">
-              <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
+            <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
               <div className="flex -space-x-1.5">
                 {members
                   .filter((m) => m.is_online)
@@ -719,7 +726,7 @@ const Index = () => {
                   .map((member) => (
                     <span
                       key={member.id}
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-background/90 bg-background/95 text-[10px] font-semibold text-foreground shadow-sm"
+                      className="flex h-6 w-6 items-center justify-center rounded-full border border-background/90 bg-background/95 text-[10px] font-semibold text-foreground shadow-sm"
                       title={member.nickname}
                     >
                       {member.nickname.slice(0, 1).toUpperCase()}
@@ -731,45 +738,94 @@ const Index = () => {
               </span>
             </div>
 
-            <div className="chat-pill-group flex items-center gap-1 p-1">
-              <Palette className="ml-1 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              {THEME_OPTIONS.map((option) => (
+            <Popover>
+              <PopoverTrigger asChild>
                 <Button
-                  key={option.id}
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={activeTheme === option.id}
-                  disabled={isThemeUpdating}
-                  className={`chat-theme-pill h-7 px-3 text-xs ${
-                    activeTheme === option.id ? "chat-theme-pill-active" : "text-foreground/80 hover:bg-background/55"
-                  }`}
-                  onClick={() => void updateRoomTheme(option.id)}
+                  variant="secondary"
+                  size="icon"
+                  className="chat-settings-trigger h-10 w-10 rounded-full bg-background/85 text-foreground hover:bg-background"
+                  aria-label="Open settings"
                 >
-                  {option.label}
+                  <Settings2 className="h-4.5 w-4.5" />
                 </Button>
-              ))}
-            </div>
+              </PopoverTrigger>
+              <PopoverContent align="end" sideOffset={10} className="chat-settings-panel w-[min(22rem,calc(100vw-1.25rem))] p-0">
+                <div className="space-y-4 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold text-foreground">Settings</h2>
+                    <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
+                      Room {currentRoom.code}
+                    </Badge>
+                  </div>
 
-            {notificationPermission !== "granted" && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="chat-action-btn rounded-full bg-background/85 text-foreground hover:bg-background"
-                onClick={() => void requestNotifications()}
-              >
-                <Bell className="h-3.5 w-3.5" /> Alerts
-              </Button>
-            )}
+                  <div className="chat-settings-section flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold leading-none text-foreground">Notifications</p>
+                      <p className="text-xs text-muted-foreground">Manage alerts</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="chat-action-btn rounded-full"
+                      disabled={notificationPermission === "granted"}
+                      onClick={() => void requestNotifications()}
+                    >
+                      <Bell className="h-3.5 w-3.5" />
+                      {notificationPermission === "granted" ? "Enabled" : "Enable"}
+                    </Button>
+                  </div>
 
-            <Button
-              variant="secondary"
-              size="sm"
-              className="chat-action-btn rounded-full bg-background/85 text-foreground hover:bg-background"
-              onClick={() => void leaveRoom()}
-            >
-              Leave
-            </Button>
+                  <Separator />
+
+                  <section className="space-y-2.5" aria-label="Theme controls">
+                    <div className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Palette className="h-3.5 w-3.5" /> Theme
+                    </div>
+                    <div className="space-y-1.5">
+                      {THEME_OPTIONS.map((option) => {
+                        const isActive = activeTheme === option.id;
+                        return (
+                          <Button
+                            key={option.id}
+                            type="button"
+                            variant="ghost"
+                            aria-pressed={isActive}
+                            disabled={isThemeUpdating}
+                            onClick={() => void updateRoomTheme(option.id)}
+                            className={`chat-settings-theme-option h-auto w-full justify-between rounded-xl px-3 py-2.5 ${
+                              isActive ? "chat-settings-theme-option-active" : "chat-settings-theme-option-idle"
+                            }`}
+                          >
+                            <span className="text-left">
+                              <span className="block text-sm font-semibold leading-tight">{option.label}</span>
+                              <span className="block pt-0.5 text-xs font-normal text-muted-foreground">
+                                {THEME_DESCRIPTIONS[option.id]}
+                              </span>
+                            </span>
+                            <span className={`chat-settings-theme-indicator ${isActive ? "is-active" : ""}`} aria-hidden="true">
+                              <Check className="h-3 w-3" />
+                            </span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <Separator />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="chat-settings-leave h-11 w-full justify-center rounded-xl text-sm font-semibold"
+                    onClick={() => void leaveRoom()}
+                  >
+                    <LogOut className="h-4 w-4" /> Leave room
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </header>
 
