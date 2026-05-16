@@ -1,49 +1,40 @@
 ## Goal
-Redesign the current private chat room interface into a premium, emotional, modern experience while preserving all current behavior and data flow.
+Add a modern top-right Settings control, move all theme controls into a Settings panel/modal, and elevate the chat UI to a premium, minimal, smooth look without changing behavior.
 
 ## What will be changed (UI only)
-1. **Visual system uplift (same structure, premium styling)**
-   - Keep existing screen layout and interaction flow exactly as-is.
-   - Upgrade spacing rhythm, alignment consistency, typography scale, and hierarchy.
-   - Increase rounded corners to a smooth premium range (16–20px) across key surfaces.
-   - Introduce refined gradients, layered soft shadows, and subtle glassmorphism surfaces.
+1. **Top-right Settings entry point**
+   - Add a dedicated Settings button in the chat header top-right area.
+   - Use a clean icon-button style with subtle hover/focus motion and clear active/open feedback.
 
-2. **Header redesign**
-   - Convert room header into a premium gradient/glass topbar.
-   - Replace plain online text badge with compact overlapping avatars + online count chip.
-   - Restyle Alerts and Leave controls with minimal premium variants and consistent hover/focus states.
-   - Add smooth micro-transitions for hover/press.
+2. **Settings panel/modal structure**
+   - Introduce a polished Settings surface (popover or dialog based on existing component fit).
+   - Include concise sections for room controls, notifications, and appearance.
+   - Keep Leave action inside Settings as a clear destructive/exit option.
 
-3. **Theme switcher redesign**
-   - Replace current simple theme buttons with pill-style segmented toggle chips.
-   - Active theme receives glow, gradient accent, and animated state transition.
-   - Add smooth container/selection transition when changing theme.
+3. **Move theme controls into Settings**
+   - Remove inline theme pills from the header.
+   - Place theme options inside Settings with improved spacing, readability, and active-state clarity.
+   - Preserve current theme update logic and persistence exactly as-is.
 
-4. **Chat bubble redesign**
-   - Sharpen sender vs receiver contrast with distinct premium bubble treatments.
-   - Use gradient treatment for self/sent bubble; keep peer bubble softer and readable.
-   - Improve bubble padding, vertical spacing, timestamp readability, and metadata hierarchy.
-   - Add message entry motion (fade + slight slide) for a real-time premium feel.
+4. **Premium minimal visual refinement**
+   - Tighten typography hierarchy, spacing rhythm, and surface contrast.
+   - Refine glass/surface/shadow styles to feel modern and smooth while remaining lightweight.
+   - Keep motion subtle (micro-interactions only) and consistent across header, settings, and composer.
 
-5. **Reaction chip redesign**
-   - Convert reaction controls into cleaner rounded chips.
-   - Add subtle hover scale/pop feedback and polished active state.
-   - Improve spacing and color contrast across all three themes.
-
-6. **Polish and responsiveness**
-   - Preserve current mobile-first structure, improve visual quality at mobile + desktop.
-   - Ensure no overlap/clipping and maintain stable element sizing.
-   - Keep all current functionality untouched (room join/create, realtime chat, typing, seen, reactions, love ping, theme persistence, alerts, leave).
+5. **Responsive polish**
+   - Ensure Settings interaction and layout remain clean on mobile and desktop.
+   - Maintain stable chat layout and no keyboard-related jump regressions.
 
 ## Files to update
 - `src/pages/Index.tsx`
-  - UI class refactor only (no logic/DB contract changes).
+  - Add Settings trigger and panel markup.
+  - Relocate theme controls into Settings.
+  - Apply premium/minimal class refinements for updated layout.
 - `src/index.css`
-  - Add/adjust premium theme tokens, gradients, glass surfaces, shadows, and reusable chat utility classes.
+  - Add/refine reusable utility classes for Settings surface, icon button, section rows, and subtle transitions.
 
-## Technical notes
-- No backend, schema, or policy changes.
-- No changes to business logic, realtime subscriptions, typing/read workflows, or notifications logic.
-- Keep semantic design tokens (`hsl(var(--...))`) and avoid hardcoded non-token colors in components.
-- Use existing component primitives (`Button`, `Card`, `Badge`, `ScrollArea`, etc.) and evolve styling through classes/tokens.
-- Animation approach: lightweight CSS transitions + existing animation utilities for message appearance.
+## Technical details
+- No backend or database changes.
+- No changes to message sending, typing, read tracking, realtime subscriptions, or keyboard keep-open behavior.
+- Keep semantic token-based styling (`hsl(var(--...))`) and avoid hardcoded color utilities in components.
+- Reuse existing UI primitives already in the project (Button, Card, Popover/Dialog, Separator).
