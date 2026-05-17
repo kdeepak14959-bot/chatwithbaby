@@ -95,6 +95,7 @@ const Index = () => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     return Notification.permission;
   });
+  const [localTheme, setLocalTheme] = useState<ChatTheme>("classic");
   const [isTypingIndicatorEnabled, setIsTypingIndicatorEnabled] = useState(true);
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
@@ -111,7 +112,11 @@ const Index = () => {
   const participantToken = useMemo(getParticipantToken, []);
 
   const inRoom = Boolean(currentRoom && currentMember);
-  const activeTheme = normalizeTheme(currentRoom?.theme);
+  const activeTheme = localTheme;
+
+  useEffect(() => {
+    setLocalTheme(normalizeTheme(currentRoom?.theme));
+  }, [currentRoom?.theme]);
 
   const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
     const viewport = messagesScrollAreaRef.current?.querySelector(
@@ -308,9 +313,10 @@ const Index = () => {
 
   const updateRoomTheme = async (theme: ChatTheme) => {
     if (!currentRoom) return;
-    if (normalizeTheme(currentRoom.theme) === theme) return;
+    if (activeTheme === theme) return;
 
-    const previousTheme = normalizeTheme(currentRoom.theme);
+    const previousTheme = activeTheme;
+    setLocalTheme(theme);
     setCurrentRoom((prev) => (prev ? { ...prev, theme } : prev));
     setIsThemeUpdating(true);
 
@@ -320,6 +326,7 @@ const Index = () => {
       .eq("id", currentRoom.id);
 
     if (error) {
+      setLocalTheme(previousTheme);
       setCurrentRoom((prev) => (prev ? { ...prev, theme: previousTheme } : prev));
       toast.error("Could not update theme");
       setIsThemeUpdating(false);
