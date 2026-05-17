@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Users } from "lucide-react";
 
@@ -94,6 +95,7 @@ const Index = () => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     return Notification.permission;
   });
+  const [isTypingIndicatorEnabled, setIsTypingIndicatorEnabled] = useState(true);
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
 
@@ -777,6 +779,26 @@ const Index = () => {
                     </Button>
                   </div>
 
+                  <div className="chat-settings-section flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold leading-none text-foreground">Typing indicator</p>
+                      <p className="text-xs text-muted-foreground">Show when others are typing</p>
+                    </div>
+                    <Switch
+                      checked={isTypingIndicatorEnabled}
+                      onCheckedChange={(checked) => {
+                        setIsTypingIndicatorEnabled(checked);
+                        if (!checked) {
+                          if (typingTimeoutRef.current) {
+                            window.clearTimeout(typingTimeoutRef.current);
+                          }
+                          void setTyping(false);
+                        }
+                      }}
+                      aria-label="Toggle typing indicator"
+                    />
+                  </div>
+
                   <Separator />
 
                   <section className="space-y-2.5" aria-label="Theme controls">
@@ -873,6 +895,12 @@ const Index = () => {
 
             <Separator />
 
+            {isTypingIndicatorEnabled && typingNames.length > 0 && (
+              <p className="px-1 text-xs font-medium text-muted-foreground" role="status" aria-live="polite">
+                {typingNames.length === 1 ? `${typingNames[0]} is typing…` : `${typingNames.slice(0, 2).join(", ")} are typing…`}
+              </p>
+            )}
+
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <form
                 className="chat-dm-composer flex flex-1 items-center gap-2 rounded-full px-2 py-1.5"
@@ -888,14 +916,18 @@ const Index = () => {
                   onFocus={() => keepLatestVisible("auto")}
                   onChange={(e) => {
                     setDraft(e.target.value);
-                    void setTyping(true);
+                    if (isTypingIndicatorEnabled) {
+                      void setTyping(true);
+                    }
 
                     if (typingTimeoutRef.current) {
                       window.clearTimeout(typingTimeoutRef.current);
                     }
-                    typingTimeoutRef.current = window.setTimeout(() => {
-                      void setTyping(false);
-                    }, 900);
+                    if (isTypingIndicatorEnabled) {
+                      typingTimeoutRef.current = window.setTimeout(() => {
+                        void setTyping(false);
+                      }, 900);
+                    }
                   }}
                   placeholder="Type a message"
                   maxLength={1000}
