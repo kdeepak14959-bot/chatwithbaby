@@ -851,6 +851,26 @@ const Index = () => {
           </div>
         </header>
 
+        <section className="chat-glass rounded-2xl border border-border/60 px-3 py-2.5" aria-label="Room members list">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold text-muted-foreground">Room members</p>
+            <ul className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+              {members.map((member) => (
+                <li
+                  key={member.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/85 px-2.5 py-1 text-[11px] font-medium text-foreground"
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${member.is_online ? "bg-primary" : "bg-muted-foreground/40"}`}
+                    aria-hidden="true"
+                  />
+                  <span>{member.nickname}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
           <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3.5">
             <ScrollArea ref={messagesScrollAreaRef} className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
