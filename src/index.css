@@ -279,6 +279,18 @@ All colors MUST be HSL.
     border-color: hsl(var(--destructive) / 0.22);
   }
 
+  .chat-settings-clear {
+    color: hsl(var(--destructive));
+    border: 1px solid hsl(var(--destructive) / 0.14);
+    background-color: hsl(var(--destructive) / 0.04);
+  }
+
+  .chat-settings-clear:hover {
+    color: hsl(var(--destructive));
+    border-color: hsl(var(--destructive) / 0.2);
+    background-color: hsl(var(--destructive) / 0.08);
+  }
+
   .chat-dm-composer {
     background-color: hsl(var(--chat-glass-strong));
     border: 1px solid hsl(var(--chat-surface-border) / 0.84);
@@ -295,7 +307,7 @@ All colors MUST be HSL.
   }
 
   .chat-dm-input {
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.2;
     color: hsl(var(--foreground));
   }
@@ -352,9 +364,20 @@ All colors MUST be HSL.
   }
 
   .chat-bubble {
-    border-radius: 18px;
-    padding: 0.75rem 0.9rem;
+    border-radius: 16px;
+    padding: 0.55rem 0.72rem;
     box-shadow: 0 12px 24px -20px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-members-strip {
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-members-strip::-webkit-scrollbar {
+    display: none;
   }
 
   .chat-bubble-own {
@@ -432,6 +455,10 @@ All colors MUST be HSL.
   }
 
   @media (max-width: 640px) {
+    .chat-card {
+      border-radius: 16px;
+    }
+
     .chat-reaction-bar {
       gap: 0.4rem;
       padding: 0.15rem 0.05rem 0.3rem;
