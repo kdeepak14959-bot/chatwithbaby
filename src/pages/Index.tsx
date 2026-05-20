@@ -10,9 +10,20 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Users } from "lucide-react";
+import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Trash2, Users } from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
@@ -99,6 +110,7 @@ const Index = () => {
   const [isTypingIndicatorEnabled, setIsTypingIndicatorEnabled] = useState(true);
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
+  const [isClearingChat, setIsClearingChat] = useState(false);
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -246,6 +258,12 @@ const Index = () => {
         "postgres_changes",
         { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` },
         (payload) => {
+          if (payload.eventType === "DELETE") {
+            const removed = payload.old as ChatMessage;
+            setMessages((prev) => prev.filter((m) => m.id !== removed.id));
+            setReads((prev) => prev.filter((read) => read.message_id !== removed.id));
+            return;
+          }
           if (payload.eventType !== "INSERT") return;
           const incoming = payload.new as ChatMessage;
           setMessages((prev) => {
@@ -486,6 +504,26 @@ const Index = () => {
     setReads([]);
     setTypingStates([]);
     lastNotifiedMessageRef.current = null;
+  };
+
+  const clearChat = async () => {
+    if (!currentRoom) return;
+    setIsClearingChat(true);
+
+    const { error } = await supabase.from("chat_messages").delete().eq("room_id", currentRoom.id);
+
+    if (error) {
+      toast.error("Could not clear chat");
+      setIsClearingChat(false);
+      return;
+    }
+
+    setMessages([]);
+    setReads([]);
+    messageNodeRefs.current = {};
+    pendingReadIdsRef.current.clear();
+    toast.success("Chat cleared");
+    setIsClearingChat(false);
   };
 
   useEffect(() => {
