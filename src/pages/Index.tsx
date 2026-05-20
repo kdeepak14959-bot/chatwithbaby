@@ -757,15 +757,15 @@ const Index = () => {
         isThemeSwitching ? "chat-theme-switching" : ""
       }`}
     >
-      <section className="container mx-auto flex h-full max-w-3xl flex-col gap-2.5 px-3 py-3 md:gap-3.5 md:px-4 md:py-4">
-        <header className="chat-topbar flex flex-wrap items-center justify-between gap-3 border p-3 md:p-3.5">
-          <div className="space-y-1">
-            <h1 className="text-[17px] font-semibold leading-tight text-primary-foreground md:text-[18px]">Room {currentRoom.code}</h1>
-            <p className="text-[12px] font-medium text-primary-foreground/85 md:text-[13px]">Instagram-style private chat</p>
+      <section className="container mx-auto flex h-full max-w-3xl flex-col gap-2 px-2.5 py-2.5 md:gap-3 md:px-4 md:py-4">
+        <header className="chat-topbar flex flex-wrap items-center justify-between gap-2 border px-2.5 py-2.5 md:p-3.5">
+          <div className="space-y-0.5">
+            <h1 className="text-[15px] font-semibold leading-tight text-primary-foreground md:text-[18px]">Room {currentRoom.code}</h1>
+            <p className="text-[11px] font-medium text-primary-foreground/85 md:text-[13px]">Instagram-style private chat</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">
-            <div className="chat-glass flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs text-foreground">
+            <div className="chat-glass flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] text-foreground md:px-2.5 md:py-1.5 md:text-xs">
               <div className="flex -space-x-1.5">
                 {members
                   .filter((m) => m.is_online)
@@ -773,15 +773,15 @@ const Index = () => {
                   .map((member) => (
                     <span
                       key={member.id}
-                      className="flex h-6 w-6 items-center justify-center rounded-full border border-background/90 bg-background/95 text-[10px] font-semibold text-foreground shadow-sm"
+                      className="flex h-5 w-5 items-center justify-center rounded-full border border-background/90 bg-background/95 text-[9px] font-semibold text-foreground shadow-sm md:h-6 md:w-6 md:text-[10px]"
                       title={member.nickname}
                     >
                       {member.nickname.slice(0, 1).toUpperCase()}
                     </span>
                   ))}
               </div>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Users className="h-3.5 w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <Users className="h-3 w-3 md:h-3.5 md:w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
               </span>
             </div>
 
@@ -791,7 +791,7 @@ const Index = () => {
                   type="button"
                   variant="secondary"
                   size="icon"
-                  className="chat-settings-trigger h-10 w-10 rounded-full bg-background/85 text-foreground hover:bg-background"
+                  className="chat-settings-trigger h-9 w-9 rounded-full bg-background/85 text-foreground hover:bg-background md:h-10 md:w-10"
                   aria-label="Open settings"
                 >
                   <Settings2 className="h-4.5 w-4.5" />
@@ -882,6 +882,36 @@ const Index = () => {
 
                   <Separator />
 
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="chat-settings-clear h-11 w-full justify-center rounded-xl text-sm font-semibold"
+                        disabled={isClearingChat || messages.length === 0}
+                      >
+                        <Trash2 className="h-4 w-4" /> Clear chat
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="rounded-2xl border-border/80">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Clear this room chat?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will remove all messages for everyone currently in this room. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => void clearChat()}
+                        >
+                          {isClearingChat ? "Clearing..." : "Clear chat"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+
                   <Button
                     type="button"
                     variant="ghost"
@@ -896,14 +926,14 @@ const Index = () => {
           </div>
         </header>
 
-        <section className="chat-glass rounded-2xl border border-border/60 px-3 py-2.5" aria-label="Room members list">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold text-muted-foreground">Room members</p>
-            <ul className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+        <section className="chat-glass rounded-xl border border-border/60 px-2.5 py-2" aria-label="Room members list">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <p className="shrink-0 text-[11px] font-semibold text-muted-foreground">Members</p>
+            <ul className="chat-members-strip flex min-w-0 items-center gap-1.5" aria-live="polite">
               {members.map((member) => (
                 <li
                   key={member.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/85 px-2.5 py-1 text-[11px] font-medium text-foreground"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/70 bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground md:px-2.5 md:py-1 md:text-[11px]"
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${member.is_online ? "bg-primary" : "bg-muted-foreground/40"}`}
@@ -917,9 +947,9 @@ const Index = () => {
         </section>
 
         <Card className="chat-card flex min-h-0 flex-1 flex-col">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 md:gap-3 md:p-3.5">
-            <ScrollArea ref={messagesScrollAreaRef} className="chat-glass min-h-0 flex-1 rounded-[18px] bg-[hsl(var(--chat-canvas))]">
-              <div className="space-y-3.5 px-2.5 py-3 md:space-y-4 md:px-3.5 md:py-3.5">
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-1.5 p-2 md:gap-2.5 md:p-3.5">
+            <ScrollArea ref={messagesScrollAreaRef} className="chat-glass min-h-0 flex-1 rounded-2xl bg-[hsl(var(--chat-canvas))]">
+              <div className="space-y-2 px-2 py-2.5 md:space-y-3 md:px-3 md:py-3">
                 {messages.map((message) => {
                   const isMe = message.member_id === currentMember?.id;
 
@@ -934,20 +964,20 @@ const Index = () => {
                       }}
                       className={`chat-message-in flex ${isMe ? "justify-end" : "justify-start"}`}
                     >
-                      <div className={`max-w-[84%] space-y-1.5 ${isMe ? "items-end" : "items-start"}`}>
+                      <div className={`max-w-[80%] space-y-1 ${isMe ? "items-end" : "items-start"}`}>
                         <div
                           className={`chat-bubble ${
                             isMe
                               ? "chat-bubble-own"
                               : "chat-bubble-peer"
-                          } ${isMe ? "rounded-[20px_20px_8px_20px]" : "rounded-[20px_20px_20px_8px]"}`}
+                          } ${isMe ? "rounded-[16px_16px_6px_16px]" : "rounded-[16px_16px_16px_6px]"}`}
                         >
-                          <p className="text-[11px] font-semibold leading-none opacity-80">{message.sender_name}</p>
-                          <p className="break-words pt-1 text-[15px] leading-[1.35]">{message.content}</p>
-                          <p className="mt-1.5 text-[10px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
+                          <p className="text-[10px] font-semibold leading-none opacity-80">{message.sender_name}</p>
+                          <p className="break-words pt-0.5 text-[13px] leading-[1.3] md:text-[14px]">{message.content}</p>
+                          <p className="mt-1 text-[9px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
                         {isMe && (
-                          <p className="px-0.5 text-[11px] text-muted-foreground">
+                          <p className="px-0.5 text-[10px] text-muted-foreground">
                             {readers.length > 0 ? `Seen by ${readers.join(", ")}` : "Delivered"}
                           </p>
                         )}
@@ -958,17 +988,17 @@ const Index = () => {
               </div>
             </ScrollArea>
 
-            <Separator />
+            <Separator className="my-0.5" />
 
             {isTypingIndicatorEnabled && typingNames.length > 0 && (
-              <p className="px-1 text-xs font-medium text-muted-foreground" role="status" aria-live="polite">
+              <p className="px-1 text-[11px] font-medium text-muted-foreground" role="status" aria-live="polite">
                 {typingNames.length === 1 ? `${typingNames[0]} is typing…` : `${typingNames.slice(0, 2).join(", ")} are typing…`}
               </p>
             )}
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
               <form
-                className="chat-dm-composer flex flex-1 items-center gap-2 rounded-full px-2 py-1.5"
+                className="chat-dm-composer flex flex-1 items-center gap-1.5 rounded-full px-1.5 py-1"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void handleSend();
@@ -976,7 +1006,7 @@ const Index = () => {
               >
                 <Input
                   ref={messageInputRef}
-                  className="chat-dm-input h-10 rounded-full border-0 bg-transparent px-3.5"
+                  className="chat-dm-input h-9 rounded-full border-0 bg-transparent px-3"
                   value={draft}
                   onFocus={() => keepLatestVisible("auto")}
                   onChange={(e) => {
@@ -1001,11 +1031,11 @@ const Index = () => {
                 <Button
                   type="submit"
                   size="icon"
-                  className="chat-send-btn chat-action-btn h-9 w-9 rounded-full"
+                  className="chat-send-btn chat-action-btn h-8 w-8 rounded-full"
                   aria-label="Send message"
                   onMouseDown={(e) => e.preventDefault()}
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-3.5 w-3.5" />
                 </Button>
               </form>
             </div>
