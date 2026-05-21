@@ -175,6 +175,152 @@ const Index = () => {
     viewport.scrollTo({ top: viewport.scrollHeight, behavior });
   };
 
+  const getMessageMetadata = (message: ChatMessage): MediaMessageMetadata => {
+    const meta = message.metadata;
+    if (!meta || typeof meta !== "object" || Array.isArray(meta)) return {};
+    return meta as MediaMessageMetadata;
+  };
+
+  const createStoragePath = (roomId: string, messageId: string, extension: string) => {
+    const safeExt = extension.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin";
+    return `${roomId}/${messageId}/${crypto.randomUUID()}.${safeExt}`;
+  };
+
+  const getMediaUrl = async (storagePath: string) => {
+    const cached = mediaUrlMap[storagePath];
+    if (cached) return cached;
+
+    const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(storagePath, 60 * 60);
+    if (error || !data?.signedUrl) {
+      throw new Error("Could not load media file");
+    }
+
+    setMediaUrlMap((prev) => ({ ...prev, [storagePath]: data.signedUrl }));
+    return data.signedUrl;
+  };
+
+  const sendImageMessage = async (file: File) => {
+    if (!currentRoom || !currentMember) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Image must be 3MB or smaller");
+      return;
+    }
+
+    setIsUploadingImage(true);
+    const messageId = crypto.randomUUID();
+    const extension = file.name.split(".").pop() || "jpg";
+    const storagePath = createStoragePath(currentRoom.id, messageId, extension);
+
+    const uploadRes = await supabase.storage.from("chat-media").upload(storagePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type,
+    });
+
+    if (uploadRes.error) {
+      toast.error("Could not upload image");
+      setIsUploadingImage(false);
+      return;
+    }
+
+    const insertRes = await supabase.from("chat_messages").insert({
+      id: messageId,
+      room_id: currentRoom.id,
+      member_id: currentMember.id,
+      sender_name: currentMember.nickname,
+      content: "📷 Image",
+      message_type: "image",
+      metadata: {
+        storage_path: storagePath,
+        mime_type: file.type,
+        size_bytes: file.size,
+      },
+    });
+
+    if (insertRes.error) {
+      await supabase.storage.from("chat-media").remove([storagePath]);
+      toast.error("Could not send image");
+      setIsUploadingImage(false);
+      return;
+    }
+
+    await supabase
+      .from("chat_rooms")
+      .update({ last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
+
+    toast.success("Image sent");
+    setIsUploadingImage(false);
+  };
+
+  const sendVoiceNote = async (voiceBlob: Blob, durationSeconds: number) => {
+    if (!currentRoom || !currentMember) return;
+    if (durationSeconds < 1) {
+      toast.error("Voice note is too short");
+      return;
+    }
+    if (durationSeconds > MAX_VOICE_SECONDS) {
+      toast.error("Voice note can be up to 30 seconds");
+      return;
+    }
+    if (voiceBlob.size > MAX_VOICE_BYTES) {
+      toast.error("Voice note is too large");
+      return;
+    }
+
+    setIsUploadingVoice(true);
+    const messageId = crypto.randomUUID();
+    const mimeType = voiceBlob.type || "audio/webm";
+    const extension = mimeType.includes("ogg") ? "ogg" : "webm";
+    const storagePath = createStoragePath(currentRoom.id, messageId, extension);
+
+    const uploadRes = await supabase.storage.from("chat-media").upload(storagePath, voiceBlob, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: mimeType,
+    });
+
+    if (uploadRes.error) {
+      toast.error("Could not upload voice note");
+      setIsUploadingVoice(false);
+      return;
+    }
+
+    const insertRes = await supabase.from("chat_messages").insert({
+      id: messageId,
+      room_id: currentRoom.id,
+      member_id: currentMember.id,
+      sender_name: currentMember.nickname,
+      content: "🎤 Voice note",
+      message_type: "voice_note",
+      metadata: {
+        storage_path: storagePath,
+        mime_type: mimeType,
+        size_bytes: voiceBlob.size,
+        duration_seconds: durationSeconds,
+      },
+    });
+
+    if (insertRes.error) {
+      await supabase.storage.from("chat-media").remove([storagePath]);
+      toast.error("Could not send voice note");
+      setIsUploadingVoice(false);
+      return;
+    }
+
+    await supabase
+      .from("chat_rooms")
+      .update({ last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
+
+    toast.success("Voice note sent");
+    setIsUploadingVoice(false);
+  };
+
   const markMessagesAsSeen = async (messageIds: string[]) => {
     if (!currentRoom || !currentMember || messageIds.length === 0) return;
 
