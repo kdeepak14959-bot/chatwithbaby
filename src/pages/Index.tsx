@@ -23,7 +23,21 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Trash2, Users } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ImagePlus,
+  LogOut,
+  MessageCircleHeart,
+  Mic,
+  Palette,
+  Send,
+  Settings2,
+  Sparkles,
+  Square,
+  Trash2,
+  Users,
+} from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
@@ -32,6 +46,13 @@ type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
 type ChatTheme = "classic" | "romantic" | "midnight";
+
+type MediaMessageMetadata = {
+  storage_path?: string;
+  mime_type?: string;
+  size_bytes?: number;
+  duration_seconds?: number;
+};
 
 type ThemeOption = {
   id: ChatTheme;
@@ -57,6 +78,10 @@ const roomCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{4,16}$/);
 const messageSchema = z.string().trim().min(1).max(1000);
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_VOICE_SECONDS = 30;
+const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 
 const TOKEN_KEY = "private-chat-participant-token";
 
