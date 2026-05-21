@@ -157,6 +157,7 @@ const Index = () => {
   const voiceChunksRef = useRef<Blob[]>([]);
   const voiceStreamRef = useRef<MediaStream | null>(null);
   const voiceTimerRef = useRef<number | null>(null);
+  const voiceDurationRef = useRef(0);
 
   const participantToken = useMemo(getParticipantToken, []);
 
@@ -699,6 +700,7 @@ const Index = () => {
       recorderRef.current = recorder;
       voiceStreamRef.current = stream;
       voiceChunksRef.current = [];
+      voiceDurationRef.current = 0;
       setVoiceDuration(0);
       setIsRecordingVoice(true);
 
@@ -710,9 +712,10 @@ const Index = () => {
 
       recorder.onstop = () => {
         const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        const duration = Math.min(voiceDuration, MAX_VOICE_SECONDS);
+        const duration = Math.min(voiceDurationRef.current, MAX_VOICE_SECONDS);
         setIsRecordingVoice(false);
         setVoiceDuration(0);
+        voiceDurationRef.current = 0;
 
         if (voiceTimerRef.current) {
           window.clearInterval(voiceTimerRef.current);
@@ -733,6 +736,7 @@ const Index = () => {
       voiceTimerRef.current = window.setInterval(() => {
         setVoiceDuration((prev) => {
           const next = prev + 1;
+          voiceDurationRef.current = next;
           if (next >= MAX_VOICE_SECONDS) {
             recorder.stop();
           }
