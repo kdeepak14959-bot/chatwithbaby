@@ -1249,38 +1249,30 @@ const Index = () => {
                           <p className="text-[10px] font-semibold leading-none opacity-80">{message.sender_name}</p>
                           {message.message_type === "image" ? (
                             <figure className="space-y-1 pt-0.5">
-                              <img
-                                src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
-                                alt="Shared in chat"
-                                className="chat-media-image"
-                                loading="lazy"
-                                onError={() => {
-                                  const path = getMessageMetadata(message).storage_path;
-                                  if (path) {
-                                    void getMediaUrl(path);
-                                  }
-                                }}
-                                onLoad={() => {
-                                  const path = getMessageMetadata(message).storage_path;
-                                  if (!path || mediaUrlMap[path]) return;
-                                  void getMediaUrl(path);
-                                }}
-                              />
+                              {getMessageMetadata(message).storage_path && mediaUrlMap[getMessageMetadata(message).storage_path || ""] ? (
+                                <img
+                                  src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                  alt="Shared in chat"
+                                  className="chat-media-image"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="chat-media-placeholder">Loading image…</div>
+                              )}
                               <figcaption className="text-[10px] opacity-75">Image message</figcaption>
                             </figure>
                           ) : message.message_type === "voice_note" ? (
                             <div className="space-y-1 pt-0.5">
-                              <audio
-                                className="chat-media-audio"
-                                controls
-                                preload="none"
-                                src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
-                                onCanPlay={() => {
-                                  const path = getMessageMetadata(message).storage_path;
-                                  if (!path || mediaUrlMap[path]) return;
-                                  void getMediaUrl(path);
-                                }}
-                              />
+                              {getMessageMetadata(message).storage_path && mediaUrlMap[getMessageMetadata(message).storage_path || ""] ? (
+                                <audio
+                                  className="chat-media-audio"
+                                  controls
+                                  preload="none"
+                                  src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                />
+                              ) : (
+                                <div className="chat-media-placeholder">Loading voice note…</div>
+                              )}
                               <p className="text-[10px] opacity-75">
                                 {Math.max(1, Math.round(getMessageMetadata(message).duration_seconds || 0))}s voice note
                               </p>
