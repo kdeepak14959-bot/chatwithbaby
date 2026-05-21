@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
@@ -667,7 +667,7 @@ const Index = () => {
     }
   };
 
-  const handlePickImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePickImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     await sendImageMessage(file);
