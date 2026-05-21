@@ -45,7 +45,7 @@ type ChatMessage = Tables<"chat_messages">;
 type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
-type ChatTheme = "classic" | "romantic" | "midnight";
+type ChatTheme = "classic" | "romantic" | "midnight" | "secret";
 
 type MediaMessageMetadata = {
   storage_path?: string;
@@ -63,12 +63,14 @@ const THEME_OPTIONS: ThemeOption[] = [
   { id: "classic", label: "Classic" },
   { id: "romantic", label: "Romantic" },
   { id: "midnight", label: "Midnight" },
+  { id: "secret", label: "Secret" },
 ];
 
 const THEME_DESCRIPTIONS: Record<ChatTheme, string> = {
   classic: "Balanced light",
   romantic: "Soft pink glow",
   midnight: "Deep dark mode",
+  secret: "Stealth green",
 };
 
 const nameSchema = z.string().trim().min(1).max(32);
@@ -107,7 +109,7 @@ const formatTime = (iso: string) =>
   });
 
 const normalizeTheme = (theme?: string | null): ChatTheme => {
-  if (theme === "romantic" || theme === "midnight") return theme;
+  if (theme === "romantic" || theme === "midnight" || theme === "secret") return theme;
   return "classic";
 };
 
@@ -136,15 +138,25 @@ const Index = () => {
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
   const [isClearingChat, setIsClearingChat] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceDuration, setVoiceDuration] = useState(0);
+  const [isUploadingVoice, setIsUploadingVoice] = useState(false);
+  const [mediaUrlMap, setMediaUrlMap] = useState<Record<string, string>>({});
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
   const messageNodeRefs = useRef<Record<string, HTMLElement | null>>({});
   const readObserverRef = useRef<IntersectionObserver | null>(null);
   const pendingReadIdsRef = useRef<Set<string>>(new Set());
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const voiceStreamRef = useRef<MediaStream | null>(null);
+  const voiceTimerRef = useRef<number | null>(null);
 
   const participantToken = useMemo(getParticipantToken, []);
 
