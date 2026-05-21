@@ -153,6 +153,7 @@ const Index = () => {
   const messageNodeRefs = useRef<Record<string, HTMLElement | null>>({});
   const readObserverRef = useRef<IntersectionObserver | null>(null);
   const pendingReadIdsRef = useRef<Set<string>>(new Set());
+  const pendingMediaPathRef = useRef<Set<string>>(new Set());
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<Blob[]>([]);
   const voiceStreamRef = useRef<MediaStream | null>(null);
@@ -173,13 +174,15 @@ const Index = () => {
       .filter((message) => message.message_type === "image" || message.message_type === "voice_note")
       .map((message) => getMessageMetadata(message).storage_path)
       .filter((path): path is string => Boolean(path))
-      .filter((path) => !mediaUrlMap[path]);
+      .filter((path) => !mediaUrlMap[path] && !pendingMediaPathRef.current.has(path));
 
     if (mediaPaths.length === 0) return;
 
     void Promise.all(
       mediaPaths.map(async (path) => {
+        pendingMediaPathRef.current.add(path);
         const { data } = await supabase.storage.from("chat-media").createSignedUrl(path, 60 * 60);
+        pendingMediaPathRef.current.delete(path);
         return { path, url: data?.signedUrl };
       }),
     ).then((results) => {
