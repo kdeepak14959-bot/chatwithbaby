@@ -1202,6 +1202,9 @@ const Index = () => {
                 </li>
               ))}
             </ul>
+            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+              {members.filter((m) => m.is_online).length} online • {members.length - members.filter((m) => m.is_online).length} offline
+            </span>
           </div>
         </section>
 
@@ -1232,7 +1235,47 @@ const Index = () => {
                           } ${isMe ? "rounded-[16px_16px_6px_16px]" : "rounded-[16px_16px_16px_6px]"}`}
                         >
                           <p className="text-[10px] font-semibold leading-none opacity-80">{message.sender_name}</p>
-                          <p className="break-words pt-0.5 text-[13px] leading-[1.3] md:text-[14px]">{message.content}</p>
+                          {message.message_type === "image" ? (
+                            <figure className="space-y-1 pt-0.5">
+                              <img
+                                src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                alt="Shared in chat"
+                                className="chat-media-image"
+                                loading="lazy"
+                                onError={() => {
+                                  const path = getMessageMetadata(message).storage_path;
+                                  if (path) {
+                                    void getMediaUrl(path);
+                                  }
+                                }}
+                                onLoad={() => {
+                                  const path = getMessageMetadata(message).storage_path;
+                                  if (!path || mediaUrlMap[path]) return;
+                                  void getMediaUrl(path);
+                                }}
+                              />
+                              <figcaption className="text-[10px] opacity-75">Image message</figcaption>
+                            </figure>
+                          ) : message.message_type === "voice_note" ? (
+                            <div className="space-y-1 pt-0.5">
+                              <audio
+                                className="chat-media-audio"
+                                controls
+                                preload="none"
+                                src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                onCanPlay={() => {
+                                  const path = getMessageMetadata(message).storage_path;
+                                  if (!path || mediaUrlMap[path]) return;
+                                  void getMediaUrl(path);
+                                }}
+                              />
+                              <p className="text-[10px] opacity-75">
+                                {Math.max(1, Math.round(getMessageMetadata(message).duration_seconds || 0))}s voice note
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="break-words pt-0.5 text-[13px] leading-[1.3] md:text-[14px]">{message.content}</p>
+                          )}
                           <p className="mt-1 text-[9px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
                         {isMe && (
@@ -1263,6 +1306,43 @@ const Index = () => {
                   void handleSend();
                 }}
               >
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    void handlePickImage(event);
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="chat-media-btn h-8 w-8 rounded-full"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={isUploadingImage || isUploadingVoice || isRecordingVoice}
+                  aria-label="Share image"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className={`chat-media-btn h-8 w-8 rounded-full ${isRecordingVoice ? "chat-voice-recording" : ""}`}
+                  onClick={() => {
+                    if (isRecordingVoice) {
+                      stopVoiceRecording();
+                    } else {
+                      void startVoiceRecording();
+                    }
+                  }}
+                  disabled={isUploadingVoice || isUploadingImage}
+                  aria-label={isRecordingVoice ? "Stop recording" : "Record voice note"}
+                >
+                  {isRecordingVoice ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                </Button>
                 <Input
                   ref={messageInputRef}
                   className="chat-dm-input h-9 rounded-full border-0 bg-transparent px-3"
@@ -1293,11 +1373,21 @@ const Index = () => {
                   className="chat-send-btn chat-action-btn h-8 w-8 rounded-full"
                   aria-label="Send message"
                   onMouseDown={(e) => e.preventDefault()}
+                  disabled={isUploadingImage || isUploadingVoice || isRecordingVoice}
                 >
                   <Send className="h-3.5 w-3.5" />
                 </Button>
               </form>
             </div>
+            {(isUploadingImage || isUploadingVoice || isRecordingVoice) && (
+              <p className="px-1 text-[11px] font-medium text-muted-foreground" aria-live="polite">
+                {isUploadingImage
+                  ? "Uploading image..."
+                  : isUploadingVoice
+                    ? "Uploading voice note..."
+                    : `Recording voice note ${voiceDuration}s / 30s`}
+              </p>
+            )}
           </CardContent>
         </Card>
       </section>
