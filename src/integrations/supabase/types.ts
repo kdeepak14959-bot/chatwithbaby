@@ -266,7 +266,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_expired_chat_messages: { Args: never; Returns: number }
+      delete_inactive_rooms: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -23,7 +23,21 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Bell, Check, LogOut, MessageCircleHeart, Palette, Send, Settings2, Sparkles, Trash2, Users } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ImagePlus,
+  LogOut,
+  MessageCircleHeart,
+  Mic,
+  Palette,
+  Send,
+  Settings2,
+  Sparkles,
+  Square,
+  Trash2,
+  Users,
+} from "lucide-react";
 
 type ChatRoom = Tables<"chat_rooms">;
 type RoomMember = Tables<"room_members">;
@@ -31,7 +45,14 @@ type ChatMessage = Tables<"chat_messages">;
 type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
-type ChatTheme = "classic" | "romantic" | "midnight";
+type ChatTheme = "classic" | "romantic" | "midnight" | "secret";
+
+type MediaMessageMetadata = {
+  storage_path?: string;
+  mime_type?: string;
+  size_bytes?: number;
+  duration_seconds?: number;
+};
 
 type ThemeOption = {
   id: ChatTheme;
@@ -42,12 +63,14 @@ const THEME_OPTIONS: ThemeOption[] = [
   { id: "classic", label: "Classic" },
   { id: "romantic", label: "Romantic" },
   { id: "midnight", label: "Midnight" },
+  { id: "secret", label: "Secret" },
 ];
 
 const THEME_DESCRIPTIONS: Record<ChatTheme, string> = {
   classic: "Balanced light",
   romantic: "Soft pink glow",
   midnight: "Deep dark mode",
+  secret: "Stealth green",
 };
 
 const nameSchema = z.string().trim().min(1).max(32);
@@ -57,6 +80,10 @@ const roomCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{4,16}$/);
 const messageSchema = z.string().trim().min(1).max(1000);
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_VOICE_SECONDS = 30;
+const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 
 const TOKEN_KEY = "private-chat-participant-token";
 
@@ -82,7 +109,7 @@ const formatTime = (iso: string) =>
   });
 
 const normalizeTheme = (theme?: string | null): ChatTheme => {
-  if (theme === "romantic" || theme === "midnight") return theme;
+  if (theme === "romantic" || theme === "midnight" || theme === "secret") return theme;
   return "classic";
 };
 
@@ -111,15 +138,27 @@ const Index = () => {
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
   const [isClearingChat, setIsClearingChat] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceDuration, setVoiceDuration] = useState(0);
+  const [isUploadingVoice, setIsUploadingVoice] = useState(false);
+  const [mediaUrlMap, setMediaUrlMap] = useState<Record<string, string>>({});
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
   const messageNodeRefs = useRef<Record<string, HTMLElement | null>>({});
   const readObserverRef = useRef<IntersectionObserver | null>(null);
   const pendingReadIdsRef = useRef<Set<string>>(new Set());
+  const pendingMediaPathRef = useRef<Set<string>>(new Set());
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const voiceStreamRef = useRef<MediaStream | null>(null);
+  const voiceTimerRef = useRef<number | null>(null);
+  const voiceDurationRef = useRef(0);
 
   const participantToken = useMemo(getParticipantToken, []);
 
@@ -130,12 +169,172 @@ const Index = () => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
   }, [currentRoom?.theme]);
 
+  useEffect(() => {
+    const mediaPaths = messages
+      .filter((message) => message.message_type === "image" || message.message_type === "voice_note")
+      .map((message) => getMessageMetadata(message).storage_path)
+      .filter((path): path is string => Boolean(path))
+      .filter((path) => !mediaUrlMap[path] && !pendingMediaPathRef.current.has(path));
+
+    if (mediaPaths.length === 0) return;
+
+    void Promise.all(
+      mediaPaths.map(async (path) => {
+        pendingMediaPathRef.current.add(path);
+        const { data } = await supabase.storage.from("chat-media").createSignedUrl(path, 60 * 60);
+        pendingMediaPathRef.current.delete(path);
+        return { path, url: data?.signedUrl };
+      }),
+    ).then((results) => {
+      setMediaUrlMap((prev) => {
+        const next = { ...prev };
+        results.forEach(({ path, url }) => {
+          if (url) next[path] = url;
+        });
+        return next;
+      });
+    });
+  }, [messages, mediaUrlMap]);
+
   const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
     const viewport = messagesScrollAreaRef.current?.querySelector(
       "[data-radix-scroll-area-viewport]",
     ) as HTMLDivElement | null;
     if (!viewport) return;
     viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+  };
+
+  const getMessageMetadata = (message: ChatMessage): MediaMessageMetadata => {
+    const meta = message.metadata;
+    if (!meta || typeof meta !== "object" || Array.isArray(meta)) return {};
+    return meta as MediaMessageMetadata;
+  };
+
+  const createStoragePath = (roomId: string, messageId: string, extension: string) => {
+    const safeExt = extension.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin";
+    return `${roomId}/${messageId}/${crypto.randomUUID()}.${safeExt}`;
+  };
+
+  const sendImageMessage = async (file: File) => {
+    if (!currentRoom || !currentMember) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Image must be 3MB or smaller");
+      return;
+    }
+
+    setIsUploadingImage(true);
+    const messageId = crypto.randomUUID();
+    const extension = file.name.split(".").pop() || "jpg";
+    const storagePath = createStoragePath(currentRoom.id, messageId, extension);
+
+    const uploadRes = await supabase.storage.from("chat-media").upload(storagePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type,
+    });
+
+    if (uploadRes.error) {
+      toast.error("Could not upload image");
+      setIsUploadingImage(false);
+      return;
+    }
+
+    const insertRes = await supabase.from("chat_messages").insert({
+      id: messageId,
+      room_id: currentRoom.id,
+      member_id: currentMember.id,
+      sender_name: currentMember.nickname,
+      content: "📷 Image",
+      message_type: "image",
+      metadata: {
+        storage_path: storagePath,
+        mime_type: file.type,
+        size_bytes: file.size,
+      },
+    });
+
+    if (insertRes.error) {
+      await supabase.storage.from("chat-media").remove([storagePath]);
+      toast.error("Could not send image");
+      setIsUploadingImage(false);
+      return;
+    }
+
+    await supabase
+      .from("chat_rooms")
+      .update({ last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
+
+    toast.success("Image sent");
+    setIsUploadingImage(false);
+  };
+
+  const sendVoiceNote = async (voiceBlob: Blob, durationSeconds: number) => {
+    if (!currentRoom || !currentMember) return;
+    if (durationSeconds < 1) {
+      toast.error("Voice note is too short");
+      return;
+    }
+    if (durationSeconds > MAX_VOICE_SECONDS) {
+      toast.error("Voice note can be up to 30 seconds");
+      return;
+    }
+    if (voiceBlob.size > MAX_VOICE_BYTES) {
+      toast.error("Voice note is too large");
+      return;
+    }
+
+    setIsUploadingVoice(true);
+    const messageId = crypto.randomUUID();
+    const mimeType = voiceBlob.type || "audio/webm";
+    const extension = mimeType.includes("ogg") ? "ogg" : "webm";
+    const storagePath = createStoragePath(currentRoom.id, messageId, extension);
+
+    const uploadRes = await supabase.storage.from("chat-media").upload(storagePath, voiceBlob, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: mimeType,
+    });
+
+    if (uploadRes.error) {
+      toast.error("Could not upload voice note");
+      setIsUploadingVoice(false);
+      return;
+    }
+
+    const insertRes = await supabase.from("chat_messages").insert({
+      id: messageId,
+      room_id: currentRoom.id,
+      member_id: currentMember.id,
+      sender_name: currentMember.nickname,
+      content: "🎤 Voice note",
+      message_type: "voice_note",
+      metadata: {
+        storage_path: storagePath,
+        mime_type: mimeType,
+        size_bytes: voiceBlob.size,
+        duration_seconds: durationSeconds,
+      },
+    });
+
+    if (insertRes.error) {
+      await supabase.storage.from("chat-media").remove([storagePath]);
+      toast.error("Could not send voice note");
+      setIsUploadingVoice(false);
+      return;
+    }
+
+    await supabase
+      .from("chat_rooms")
+      .update({ last_active_at: new Date().toISOString() })
+      .eq("id", currentRoom.id);
+
+    toast.success("Voice note sent");
+    setIsUploadingVoice(false);
   };
 
   const markMessagesAsSeen = async (messageIds: string[]) => {
@@ -484,6 +683,80 @@ const Index = () => {
     }
   };
 
+  const handlePickImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    await sendImageMessage(file);
+    event.target.value = "";
+  };
+
+  const startVoiceRecording = async () => {
+    if (isRecordingVoice || isUploadingVoice) return;
+    if (!("MediaRecorder" in window)) {
+      toast.error("Voice notes are not supported on this browser");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      voiceStreamRef.current = stream;
+      voiceChunksRef.current = [];
+      voiceDurationRef.current = 0;
+      setVoiceDuration(0);
+      setIsRecordingVoice(true);
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          voiceChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const duration = Math.min(voiceDurationRef.current, MAX_VOICE_SECONDS);
+        setIsRecordingVoice(false);
+        setVoiceDuration(0);
+        voiceDurationRef.current = 0;
+
+        if (voiceTimerRef.current) {
+          window.clearInterval(voiceTimerRef.current);
+          voiceTimerRef.current = null;
+        }
+
+        voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+        voiceStreamRef.current = null;
+        recorderRef.current = null;
+
+        if (blob.size > 0 && duration > 0) {
+          void sendVoiceNote(blob, duration);
+        }
+      };
+
+      recorder.start();
+
+      voiceTimerRef.current = window.setInterval(() => {
+        setVoiceDuration((prev) => {
+          const next = prev + 1;
+          voiceDurationRef.current = next;
+          if (next >= MAX_VOICE_SECONDS) {
+            recorder.stop();
+          }
+          return Math.min(next, MAX_VOICE_SECONDS);
+        });
+      }, 1000);
+    } catch {
+      toast.error("Microphone access is required for voice notes");
+      setIsRecordingVoice(false);
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (!isRecordingVoice) return;
+    recorderRef.current?.stop();
+  };
+
   const leaveRoom = async () => {
     if (!currentMember || !currentRoom) return;
     await supabase
@@ -609,6 +882,24 @@ const Index = () => {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [currentMember]);
 
+  useEffect(() => {
+    if (!currentMember) return;
+
+    const syncPresence = async (online: boolean) => {
+      await supabase
+        .from("room_members")
+        .update({ is_online: online, last_seen_at: new Date().toISOString() })
+        .eq("id", currentMember.id);
+    };
+
+    const handleVisibility = () => {
+      void syncPresence(document.visibilityState === "visible");
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [currentMember]);
+
   useEffect(
     () => () => {
       channelRef.current?.unsubscribe();
@@ -616,6 +907,11 @@ const Index = () => {
       if (typingTimeoutRef.current) {
         window.clearTimeout(typingTimeoutRef.current);
       }
+      if (voiceTimerRef.current) {
+        window.clearInterval(voiceTimerRef.current);
+      }
+      recorderRef.current?.stop();
+      voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
     },
     [],
   );
@@ -943,6 +1239,9 @@ const Index = () => {
                 </li>
               ))}
             </ul>
+            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+              {members.filter((m) => m.is_online).length} online • {members.length - members.filter((m) => m.is_online).length} offline
+            </span>
           </div>
         </section>
 
@@ -973,7 +1272,39 @@ const Index = () => {
                           } ${isMe ? "rounded-[16px_16px_6px_16px]" : "rounded-[16px_16px_16px_6px]"}`}
                         >
                           <p className="text-[10px] font-semibold leading-none opacity-80">{message.sender_name}</p>
-                          <p className="break-words pt-0.5 text-[13px] leading-[1.3] md:text-[14px]">{message.content}</p>
+                          {message.message_type === "image" ? (
+                            <figure className="space-y-1 pt-0.5">
+                              {getMessageMetadata(message).storage_path && mediaUrlMap[getMessageMetadata(message).storage_path || ""] ? (
+                                <img
+                                  src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                  alt="Shared in chat"
+                                  className="chat-media-image"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="chat-media-placeholder">Loading image…</div>
+                              )}
+                              <figcaption className="text-[10px] opacity-75">Image message</figcaption>
+                            </figure>
+                          ) : message.message_type === "voice_note" ? (
+                            <div className="space-y-1 pt-0.5">
+                              {getMessageMetadata(message).storage_path && mediaUrlMap[getMessageMetadata(message).storage_path || ""] ? (
+                                <audio
+                                  className="chat-media-audio"
+                                  controls
+                                  preload="none"
+                                  src={mediaUrlMap[getMessageMetadata(message).storage_path || ""]}
+                                />
+                              ) : (
+                                <div className="chat-media-placeholder">Loading voice note…</div>
+                              )}
+                              <p className="text-[10px] opacity-75">
+                                {Math.max(1, Math.round(getMessageMetadata(message).duration_seconds || 0))}s voice note
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="break-words pt-0.5 text-[13px] leading-[1.3] md:text-[14px]">{message.content}</p>
+                          )}
                           <p className="mt-1 text-[9px] font-medium tracking-normal opacity-65">{formatTime(message.created_at)}</p>
                         </div>
                         {isMe && (
@@ -1004,6 +1335,43 @@ const Index = () => {
                   void handleSend();
                 }}
               >
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    void handlePickImage(event);
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="chat-media-btn h-8 w-8 rounded-full"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={isUploadingImage || isUploadingVoice || isRecordingVoice}
+                  aria-label="Share image"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className={`chat-media-btn h-8 w-8 rounded-full ${isRecordingVoice ? "chat-voice-recording" : ""}`}
+                  onClick={() => {
+                    if (isRecordingVoice) {
+                      stopVoiceRecording();
+                    } else {
+                      void startVoiceRecording();
+                    }
+                  }}
+                  disabled={isUploadingVoice || isUploadingImage}
+                  aria-label={isRecordingVoice ? "Stop recording" : "Record voice note"}
+                >
+                  {isRecordingVoice ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                </Button>
                 <Input
                   ref={messageInputRef}
                   className="chat-dm-input h-9 rounded-full border-0 bg-transparent px-3"
@@ -1034,11 +1402,21 @@ const Index = () => {
                   className="chat-send-btn chat-action-btn h-8 w-8 rounded-full"
                   aria-label="Send message"
                   onMouseDown={(e) => e.preventDefault()}
+                  disabled={isUploadingImage || isUploadingVoice || isRecordingVoice}
                 >
                   <Send className="h-3.5 w-3.5" />
                 </Button>
               </form>
             </div>
+            {(isUploadingImage || isUploadingVoice || isRecordingVoice) && (
+              <p className="px-1 text-[11px] font-medium text-muted-foreground" aria-live="polite">
+                {isUploadingImage
+                  ? "Uploading image..."
+                  : isUploadingVoice
+                    ? "Uploading voice note..."
+                    : `Recording voice note ${voiceDuration}s / 30s`}
+              </p>
+            )}
           </CardContent>
         </Card>
       </section>
