@@ -171,13 +171,26 @@ const Index = () => {
     const mediaPaths = messages
       .filter((message) => message.message_type === "image" || message.message_type === "voice_note")
       .map((message) => getMessageMetadata(message).storage_path)
-      .filter((path): path is string => Boolean(path));
+      .filter((path): path is string => Boolean(path))
+      .filter((path) => !mediaUrlMap[path]);
 
-    mediaPaths.forEach((path) => {
-      if (mediaUrlMap[path]) return;
-      void getMediaUrl(path);
+    if (mediaPaths.length === 0) return;
+
+    void Promise.all(
+      mediaPaths.map(async (path) => {
+        const { data } = await supabase.storage.from("chat-media").createSignedUrl(path, 60 * 60);
+        return { path, url: data?.signedUrl };
+      }),
+    ).then((results) => {
+      setMediaUrlMap((prev) => {
+        const next = { ...prev };
+        results.forEach(({ path, url }) => {
+          if (url) next[path] = url;
+        });
+        return next;
+      });
     });
-  }, [messages]);
+  }, [messages, mediaUrlMap]);
 
   const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
     const viewport = messagesScrollAreaRef.current?.querySelector(
