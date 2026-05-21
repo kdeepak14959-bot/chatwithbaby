@@ -211,19 +211,6 @@ const Index = () => {
     return `${roomId}/${messageId}/${crypto.randomUUID()}.${safeExt}`;
   };
 
-  const getMediaUrl = async (storagePath: string) => {
-    const cached = mediaUrlMap[storagePath];
-    if (cached) return cached;
-
-    const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(storagePath, 60 * 60);
-    if (error || !data?.signedUrl) {
-      throw new Error("Could not load media file");
-    }
-
-    setMediaUrlMap((prev) => ({ ...prev, [storagePath]: data.signedUrl }));
-    return data.signedUrl;
-  };
-
   const sendImageMessage = async (file: File) => {
     if (!currentRoom || !currentMember) return;
     if (!file.type.startsWith("image/")) {
