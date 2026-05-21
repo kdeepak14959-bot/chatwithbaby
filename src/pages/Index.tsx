@@ -167,6 +167,18 @@ const Index = () => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
   }, [currentRoom?.theme]);
 
+  useEffect(() => {
+    const mediaPaths = messages
+      .filter((message) => message.message_type === "image" || message.message_type === "voice_note")
+      .map((message) => getMessageMetadata(message).storage_path)
+      .filter((path): path is string => Boolean(path));
+
+    mediaPaths.forEach((path) => {
+      if (mediaUrlMap[path]) return;
+      void getMediaUrl(path);
+    });
+  }, [messages]);
+
   const keepLatestVisible = (behavior: ScrollBehavior = "auto") => {
     const viewport = messagesScrollAreaRef.current?.querySelector(
       "[data-radix-scroll-area-viewport]",
