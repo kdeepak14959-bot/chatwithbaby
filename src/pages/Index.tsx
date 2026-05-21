@@ -667,6 +667,77 @@ const Index = () => {
     }
   };
 
+  const handlePickImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    await sendImageMessage(file);
+    event.target.value = "";
+  };
+
+  const startVoiceRecording = async () => {
+    if (isRecordingVoice || isUploadingVoice) return;
+    if (!("MediaRecorder" in window)) {
+      toast.error("Voice notes are not supported on this browser");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      voiceStreamRef.current = stream;
+      voiceChunksRef.current = [];
+      setVoiceDuration(0);
+      setIsRecordingVoice(true);
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          voiceChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const duration = Math.min(voiceDuration, MAX_VOICE_SECONDS);
+        setIsRecordingVoice(false);
+        setVoiceDuration(0);
+
+        if (voiceTimerRef.current) {
+          window.clearInterval(voiceTimerRef.current);
+          voiceTimerRef.current = null;
+        }
+
+        voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+        voiceStreamRef.current = null;
+        recorderRef.current = null;
+
+        if (blob.size > 0 && duration > 0) {
+          void sendVoiceNote(blob, duration);
+        }
+      };
+
+      recorder.start();
+
+      voiceTimerRef.current = window.setInterval(() => {
+        setVoiceDuration((prev) => {
+          const next = prev + 1;
+          if (next >= MAX_VOICE_SECONDS) {
+            recorder.stop();
+          }
+          return Math.min(next, MAX_VOICE_SECONDS);
+        });
+      }, 1000);
+    } catch {
+      toast.error("Microphone access is required for voice notes");
+      setIsRecordingVoice(false);
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (!isRecordingVoice) return;
+    recorderRef.current?.stop();
+  };
+
   const leaveRoom = async () => {
     if (!currentMember || !currentRoom) return;
     await supabase
@@ -799,6 +870,11 @@ const Index = () => {
       if (typingTimeoutRef.current) {
         window.clearTimeout(typingTimeoutRef.current);
       }
+      if (voiceTimerRef.current) {
+        window.clearInterval(voiceTimerRef.current);
+      }
+      recorderRef.current?.stop();
+      voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
     },
     [],
   );
