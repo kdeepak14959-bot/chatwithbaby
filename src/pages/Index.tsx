@@ -879,6 +879,24 @@ const Index = () => {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [currentMember]);
 
+  useEffect(() => {
+    if (!currentMember) return;
+
+    const syncPresence = async (online: boolean) => {
+      await supabase
+        .from("room_members")
+        .update({ is_online: online, last_seen_at: new Date().toISOString() })
+        .eq("id", currentMember.id);
+    };
+
+    const handleVisibility = () => {
+      void syncPresence(document.visibilityState === "visible");
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [currentMember]);
+
   useEffect(
     () => () => {
       channelRef.current?.unsubscribe();
