@@ -969,8 +969,6 @@ const Index = () => {
         <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
           <Card className="chat-landing-card w-full overflow-hidden border-border/70">
             <CardHeader className="chat-landing-header space-y-3 pb-5">
-              <div className="chat-landing-orb chat-landing-orb-left" aria-hidden="true" />
-              <div className="chat-landing-orb chat-landing-orb-right" aria-hidden="true" />
               <div className="relative z-[1] mb-1 flex items-start justify-between gap-2">
                 <Badge variant="secondary" className="chat-landing-badge rounded-full px-3 py-1 text-xs">
                   Safe play chat
