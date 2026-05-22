@@ -84,6 +84,7 @@ const messageSchema = z.string().trim().min(1).max(1000);
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_VOICE_SECONDS = 30;
 const MAX_VOICE_BYTES = 2 * 1024 * 1024;
+const LIVE_ACTIVE_WINDOW_MS = 90 * 1000;
 
 const TOKEN_KEY = "private-chat-participant-token";
 
@@ -143,6 +144,7 @@ const Index = () => {
   const [voiceDuration, setVoiceDuration] = useState(0);
   const [isUploadingVoice, setIsUploadingVoice] = useState(false);
   const [mediaUrlMap, setMediaUrlMap] = useState<Record<string, string>>({});
+  const [presenceNow, setPresenceNow] = useState(() => Date.now());
 
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -164,6 +166,16 @@ const Index = () => {
 
   const inRoom = Boolean(currentRoom && currentMember);
   const activeTheme = localTheme;
+  const isMemberLiveActive = (member: RoomMember) => {
+    if (!member.is_online) return false;
+    const lastSeenMs = new Date(member.last_seen_at).getTime();
+    if (Number.isNaN(lastSeenMs)) return false;
+    return presenceNow - lastSeenMs <= LIVE_ACTIVE_WINDOW_MS;
+  };
+
+  const onlineMembers = useMemo(() => members.filter((member) => isMemberLiveActive(member)), [members, presenceNow]);
+  const onlineCount = onlineMembers.length;
+  const offlineCount = Math.max(members.length - onlineCount, 0);
 
   useEffect(() => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
@@ -896,8 +908,18 @@ const Index = () => {
       void syncPresence(document.visibilityState === "visible");
     };
 
+    const heartbeat = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncPresence(true);
+      }
+      setPresenceNow(Date.now());
+    }, 15000);
+
     document.addEventListener("visibilitychange", handleVisibility);
-    return () => document.removeEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.clearInterval(heartbeat);
+    };
   }, [currentMember]);
 
   useEffect(
@@ -1063,8 +1085,7 @@ const Index = () => {
           <div className="flex flex-wrap items-center justify-end gap-2.5">
             <div className="chat-glass flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] text-foreground md:px-2.5 md:py-1.5 md:text-xs">
               <div className="flex -space-x-1.5">
-                {members
-                  .filter((m) => m.is_online)
+                {onlineMembers
                   .slice(0, 3)
                   .map((member) => (
                     <span
@@ -1077,7 +1098,7 @@ const Index = () => {
                   ))}
               </div>
                 <span className="inline-flex items-center gap-1 font-medium">
-                  <Users className="h-3 w-3 md:h-3.5 md:w-3.5" /> {members.filter((m) => m.is_online).length}/5 online
+                  <Users className="h-3 w-3 md:h-3.5 md:w-3.5" /> {onlineCount}/5 online
               </span>
             </div>
 
@@ -1226,21 +1247,28 @@ const Index = () => {
           <div className="flex items-center gap-2 overflow-hidden">
             <p className="shrink-0 text-[11px] font-semibold text-muted-foreground">Members</p>
             <ul className="chat-members-strip flex min-w-0 items-center gap-1.5" aria-live="polite">
-              {members.map((member) => (
+              {members.map((member) => {
+                const isLiveActive = isMemberLiveActive(member);
+
+                return (
                 <li
                   key={member.id}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/70 bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground md:px-2.5 md:py-1 md:text-[11px]"
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${member.is_online ? "bg-primary" : "bg-muted-foreground/40"}`}
+                    className={`h-1.5 w-1.5 rounded-full ${isLiveActive ? "chat-member-dot-online" : "chat-member-dot-offline"}`}
                     aria-hidden="true"
                   />
                   <span>{member.nickname}</span>
+                  <span className={`text-[9px] ${isLiveActive ? "chat-member-status-online" : "chat-member-status-offline"}`}>
+                    {isLiveActive ? "Online" : "Offline"}
+                  </span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
-              {members.filter((m) => m.is_online).length} online • {members.length - members.filter((m) => m.is_online).length} offline
+              {onlineCount} online • {offlineCount} offline
             </span>
           </div>
         </section>
