@@ -420,6 +420,23 @@ All colors MUST be HSL.
     display: none;
   }
 
+  .chat-member-dot-online {
+    background-color: hsl(142 72% 45%);
+    box-shadow: 0 0 0 2px hsl(142 72% 45% / 0.18);
+  }
+
+  .chat-member-dot-offline {
+    background-color: hsl(var(--muted-foreground) / 0.42);
+  }
+
+  .chat-member-status-online {
+    color: hsl(142 68% 36%);
+  }
+
+  .chat-member-status-offline {
+    color: hsl(var(--muted-foreground));
+  }
+
   .chat-bubble-own {
     background: linear-gradient(125deg, hsl(var(--chat-own-bubble)), hsl(var(--chat-own-bubble-2)));
     color: hsl(var(--chat-own-foreground));
