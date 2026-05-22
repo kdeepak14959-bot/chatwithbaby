@@ -28,12 +28,10 @@ import {
   Check,
   ImagePlus,
   LogOut,
-  MessageCircleHeart,
   Mic,
   Palette,
   Send,
   Settings2,
-  Sparkles,
   Square,
   Trash2,
   Users,
@@ -969,61 +967,70 @@ const Index = () => {
     return (
       <main className="chat-shell min-h-screen bg-background text-foreground">
         <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
-          <Card className="chat-card w-full overflow-hidden border-border/70">
-            <CardHeader className="space-y-3 pb-5">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <MessageCircleHeart className="h-5 w-5 text-primary" aria-hidden="true" />
-                  <Badge variant="secondary" className="rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs backdrop-blur-sm">
-                    Private room chat
-                  </Badge>
-                </div>
-                <Badge variant="outline" className="gap-1 rounded-full border-border/70 bg-background/75 px-3 py-1 backdrop-blur-sm">
-                  <Sparkles className="h-3.5 w-3.5" /> Couples mode
+          <Card className="chat-landing-card w-full overflow-hidden border-border/70">
+            <CardHeader className="chat-landing-header space-y-3 pb-5">
+              <div className="relative z-[1] mb-1 flex items-start justify-between gap-2">
+                <Badge variant="secondary" className="chat-landing-badge rounded-full px-3 py-1 text-xs">
+                  Safe play chat
+                </Badge>
+                <Badge variant="secondary" className="chat-landing-badge rounded-full px-3 py-1 text-xs">
+                  Kid-friendly
                 </Badge>
               </div>
-              <h1 className="bg-gradient-to-r from-primary to-foreground bg-clip-text text-2xl font-semibold leading-tight text-transparent md:text-[1.78rem]">
-                Insta Style Private Chat
+
+              <div className="relative z-[1] chat-mascot-wrap mx-auto" aria-hidden="true">
+                <div className="chat-mascot-cloud" />
+                <div className="chat-mascot-head">
+                  <span className="chat-mascot-ear chat-mascot-ear-left" />
+                  <span className="chat-mascot-ear chat-mascot-ear-right" />
+                  <span className="chat-mascot-eye chat-mascot-eye-left" />
+                  <span className="chat-mascot-eye chat-mascot-eye-right" />
+                  <span className="chat-mascot-mouth" />
+                </div>
+              </div>
+
+              <h1 className="chat-landing-title relative z-[1] text-center text-3xl font-semibold leading-tight">
+                Chat With Baby
               </h1>
-              <CardDescription className="text-sm leading-relaxed text-muted-foreground/95">
-                Join instantly with room code and start a premium real-time chat.
+              <CardDescription className="relative z-[1] text-center text-sm leading-relaxed text-muted-foreground/95">
+                Enter your nickname and jump into a soft, fun playroom chat.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5 pt-1">
+            <CardContent className="chat-landing-body space-y-5 pt-1">
               <div className="space-y-2.5">
                 <label htmlFor="name" className="text-sm font-medium">
-                  Your name
+                  Your nickname
                 </label>
                 <Input
-                  className="h-11 rounded-[18px] border-border/80 bg-background/90"
+                  className="chat-landing-input h-12 rounded-[18px]"
                   id="name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Alex"
+                  placeholder="Little Star"
                   maxLength={32}
                 />
               </div>
 
               <Tabs value={tab} onValueChange={(value) => setTab(value as "join" | "create")}> 
-                <TabsList className="chat-glass grid h-auto w-full grid-cols-2 rounded-2xl p-1">
-                  <TabsTrigger value="join" className="rounded-xl data-[state=active]:bg-background/95 data-[state=active]:shadow-md">
-                    Join room
+                <TabsList className="chat-landing-switcher grid h-auto w-full grid-cols-2 rounded-2xl p-1">
+                  <TabsTrigger value="join" className="chat-landing-tab rounded-xl">
+                    Join playroom
                   </TabsTrigger>
-                  <TabsTrigger value="create" className="rounded-xl data-[state=active]:bg-background/95 data-[state=active]:shadow-md">
+                  <TabsTrigger value="create" className="chat-landing-tab rounded-xl">
                     Create room
                   </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="join" className="mt-4 space-y-3">
                   <Input
-                    className="h-11 rounded-[18px] border-border/80 bg-background/90"
+                    className="chat-landing-input h-12 rounded-[18px]"
                     value={roomCode}
                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                    placeholder="Enter room code"
+                    placeholder="Enter play code"
                     maxLength={16}
                   />
-                  <Button className="chat-action-btn w-full rounded-2xl" onClick={handleJoinRoom} disabled={isBusy}>
-                    Join with code
+                  <Button className="chat-landing-main-btn chat-action-btn w-full rounded-2xl" onClick={handleJoinRoom} disabled={isBusy}>
+                    Start chatting
                   </Button>
                 </TabsContent>
 
@@ -1031,7 +1038,7 @@ const Index = () => {
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant={isCreatingRandom ? "default" : "secondary"}
-                      className="chat-action-btn rounded-2xl"
+                      className="chat-landing-secondary-btn chat-action-btn rounded-2xl"
                       onClick={() => setIsCreatingRandom(true)}
                       type="button"
                     >
@@ -1039,7 +1046,7 @@ const Index = () => {
                     </Button>
                     <Button
                       variant={isCreatingRandom ? "secondary" : "default"}
-                      className="chat-action-btn rounded-2xl"
+                      className="chat-landing-secondary-btn chat-action-btn rounded-2xl"
                       onClick={() => setIsCreatingRandom(false)}
                       type="button"
                     >
@@ -1049,7 +1056,7 @@ const Index = () => {
 
                   {!isCreatingRandom && (
                     <Input
-                      className="h-11 rounded-[18px] border-border/80 bg-background/90"
+                      className="chat-landing-input h-12 rounded-[18px]"
                       value={customCode}
                       onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
                       placeholder="Choose code (4-16 chars)"
@@ -1057,8 +1064,8 @@ const Index = () => {
                     />
                   )}
 
-                  <Button className="chat-action-btn w-full rounded-2xl" onClick={handleCreateRoom} disabled={isBusy}>
-                    Create private room
+                  <Button className="chat-landing-main-btn chat-action-btn w-full rounded-2xl" onClick={handleCreateRoom} disabled={isBusy}>
+                    Create playroom
                   </Button>
                 </TabsContent>
               </Tabs>

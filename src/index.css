@@ -150,6 +150,198 @@ All colors MUST be HSL.
     transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   }
 
+  .chat-landing-card {
+    position: relative;
+    border-radius: 32px;
+    background-color: hsl(var(--chat-glass-strong));
+    backdrop-filter: blur(18px);
+    box-shadow:
+      0 28px 52px -26px hsl(var(--chat-shadow-elevated)),
+      0 2px 0 hsl(var(--chat-surface) / 0.9) inset;
+  }
+
+  .chat-landing-card::before,
+  .chat-landing-card::after {
+    content: "";
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(52px);
+    opacity: 0.78;
+  }
+
+  .chat-landing-card::before {
+    top: -20%;
+    right: -16%;
+    width: 11rem;
+    height: 11rem;
+    background: hsl(49 100% 80% / 0.75);
+  }
+
+  .chat-landing-card::after {
+    bottom: -18%;
+    left: -15%;
+    width: 10.5rem;
+    height: 10.5rem;
+    background: hsl(335 100% 85% / 0.7);
+  }
+
+  .chat-landing-header {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chat-landing-badge {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.8);
+    background-color: hsl(var(--chat-glass));
+    color: hsl(var(--foreground));
+    font-weight: 700;
+  }
+
+  .chat-landing-title {
+    color: hsl(219 73% 23%);
+    letter-spacing: 0;
+  }
+
+  .chat-landing-body {
+    position: relative;
+    z-index: 1;
+  }
+
+  .chat-mascot-wrap {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 8rem;
+    height: 6.6rem;
+    animation: chat-mascot-sway 3.8s ease-in-out infinite;
+  }
+
+  .chat-mascot-cloud {
+    position: absolute;
+    bottom: 0.45rem;
+    width: 6.9rem;
+    height: 2.35rem;
+    border-radius: 9999px;
+    background-color: hsl(var(--chat-surface));
+    box-shadow: 0 10px 22px -16px hsl(var(--chat-shadow-soft));
+  }
+
+  .chat-mascot-head {
+    position: relative;
+    width: 3.9rem;
+    height: 3.55rem;
+    border-radius: 45% 45% 46% 46%;
+    background-color: hsl(38 87% 82%);
+    border-bottom: 2px solid hsl(35 58% 72%);
+    box-shadow: 0 8px 16px -14px hsl(var(--chat-shadow-soft));
+  }
+
+  .chat-mascot-ear {
+    position: absolute;
+    top: -0.45rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 9999px;
+    background-color: hsl(38 87% 82%);
+    border-bottom: 1px solid hsl(35 58% 72%);
+  }
+
+  .chat-mascot-ear-left {
+    left: -0.3rem;
+  }
+
+  .chat-mascot-ear-right {
+    right: -0.3rem;
+  }
+
+  .chat-mascot-eye {
+    position: absolute;
+    top: 1.45rem;
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 9999px;
+    background-color: hsl(220 36% 21%);
+  }
+
+  .chat-mascot-eye-left {
+    left: 1.2rem;
+  }
+
+  .chat-mascot-eye-right {
+    right: 1.2rem;
+  }
+
+  .chat-mascot-mouth {
+    position: absolute;
+    left: 50%;
+    top: 2rem;
+    width: 0.7rem;
+    height: 0.33rem;
+    transform: translateX(-50%);
+    border-radius: 9999px;
+    background-color: hsl(350 76% 78% / 0.75);
+  }
+
+  .chat-landing-input {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.78);
+    background-color: hsl(var(--chat-glass));
+    font-weight: 500;
+  }
+
+  .chat-landing-input::placeholder {
+    color: hsl(var(--muted-foreground) / 0.9);
+  }
+
+  .chat-landing-switcher {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.72);
+    background-color: hsl(var(--chat-glass));
+  }
+
+  .chat-landing-tab {
+    font-weight: 700;
+    color: hsl(var(--muted-foreground));
+    transition: color 180ms ease, transform 220ms cubic-bezier(0.25, 1.4, 0.5, 1);
+  }
+
+  .chat-landing-tab[data-state="active"] {
+    background-color: hsl(var(--chat-surface));
+    color: hsl(213 59% 42%);
+    box-shadow: 0 8px 16px -14px hsl(var(--chat-shadow-soft));
+    transform: scale(1.02);
+  }
+
+  .chat-landing-main-btn {
+    background: linear-gradient(125deg, hsl(206 86% 58%), hsl(226 78% 58%));
+    color: hsl(var(--chat-own-foreground));
+    font-weight: 700;
+    border: 1px solid hsl(211 66% 47% / 0.65);
+    transition: transform 220ms cubic-bezier(0.2, 1.5, 0.5, 1), box-shadow 180ms ease, filter 180ms ease;
+    box-shadow: 0 14px 24px -18px hsl(215 54% 24% / 0.42);
+  }
+
+  .chat-landing-main-btn:hover {
+    transform: scale(1.03);
+    filter: saturate(1.06);
+  }
+
+  .chat-landing-main-btn:active {
+    transform: scale(0.97);
+  }
+
+  .chat-landing-secondary-btn {
+    transition: transform 220ms cubic-bezier(0.2, 1.5, 0.5, 1), box-shadow 180ms ease;
+  }
+
+  .chat-landing-secondary-btn:hover {
+    transform: scale(1.03);
+  }
+
+  .chat-landing-secondary-btn:active {
+    transform: scale(0.97);
+  }
+
   .chat-topbar {
     background:
       linear-gradient(118deg, hsl(var(--chat-header-start) / 0.96), hsl(var(--chat-header-end) / 0.96)),
@@ -579,6 +771,17 @@ All colors MUST be HSL.
     100% {
       filter: saturate(1) brightness(1);
       transform: translateZ(0);
+    }
+  }
+
+  @keyframes chat-mascot-sway {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-2deg) scale(1);
+    }
+
+    50% {
+      transform: translateY(-4px) rotate(2deg) scale(1.03);
     }
   }
 
