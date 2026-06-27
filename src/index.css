@@ -625,6 +625,40 @@ All colors MUST be HSL.
     border-radius: 16px;
     padding: 0.55rem 0.72rem;
     box-shadow: 0 12px 24px -20px hsl(var(--chat-shadow-elevated));
+    transition: border-radius 220ms ease, padding 180ms ease;
+  }
+
+  .chat-bubble-own-shape {
+    border-radius: 16px 16px 6px 16px;
+  }
+
+  .chat-bubble-peer-shape {
+    border-radius: 16px 16px 16px 6px;
+  }
+
+  .chat-bubble-style-soft .chat-bubble {
+    padding: 0.62rem 0.82rem;
+  }
+
+  .chat-bubble-style-soft .chat-bubble-own-shape {
+    border-radius: 20px 20px 10px 20px;
+  }
+
+  .chat-bubble-style-soft .chat-bubble-peer-shape {
+    border-radius: 20px 20px 20px 10px;
+  }
+
+  .chat-bubble-style-compact .chat-bubble {
+    padding: 0.45rem 0.62rem;
+    box-shadow: 0 8px 16px -16px hsl(var(--chat-shadow-elevated));
+  }
+
+  .chat-bubble-style-compact .chat-bubble-own-shape {
+    border-radius: 12px 12px 5px 12px;
+  }
+
+  .chat-bubble-style-compact .chat-bubble-peer-shape {
+    border-radius: 12px 12px 12px 5px;
   }
 
   .chat-members-strip {
