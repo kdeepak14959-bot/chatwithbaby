@@ -44,6 +44,7 @@ type MessageRead = Tables<"message_reads">;
 type TypingState = Tables<"typing_states">;
 
 type ChatTheme = "classic" | "romantic" | "midnight" | "secret";
+type BubbleStyle = "instagram" | "soft" | "compact";
 
 type MediaMessageMetadata = {
   storage_path?: string;
@@ -56,6 +57,13 @@ type ThemeOption = {
   id: ChatTheme;
   label: string;
 };
+
+type ThemeCustomization = {
+  accentColor: string;
+  bubbleStyle: BubbleStyle;
+};
+
+type ThemeCustomizationMap = Partial<Record<ChatTheme, ThemeCustomization>>;
 
 const THEME_OPTIONS: ThemeOption[] = [
   { id: "classic", label: "Classic" },
@@ -70,6 +78,21 @@ const THEME_DESCRIPTIONS: Record<ChatTheme, string> = {
   midnight: "Deep dark mode",
   secret: "Stealth green",
 };
+
+const THEME_CUSTOMIZATION_KEY = "chat-theme-customizations-v1";
+
+const DEFAULT_THEME_ACCENTS: Record<ChatTheme, string> = {
+  classic: "#4f7dff",
+  romantic: "#ff5f8f",
+  midnight: "#7a5cff",
+  secret: "#1fbf7c",
+};
+
+const BUBBLE_STYLE_OPTIONS: Array<{ id: BubbleStyle; label: string; description: string }> = [
+  { id: "instagram", label: "Instagram", description: "Rounded with subtle tail" },
+  { id: "soft", label: "Soft", description: "Extra rounded and cozy" },
+  { id: "compact", label: "Compact", description: "Tighter and minimal" },
+];
 
 const nameSchema = z.string().trim().min(1).max(32);
 const roomCodeSchema = z
@@ -112,6 +135,65 @@ const normalizeTheme = (theme?: string | null): ChatTheme => {
   return "classic";
 };
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const hexToHslTriplet = (hexColor: string) => {
+  const hex = hexColor.replace("#", "").trim();
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((char) => `${char}${char}`)
+          .join("")
+      : hex;
+
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+    return "222 77% 56%";
+  }
+
+  const r = parseInt(normalized.slice(0, 2), 16) / 255;
+  const g = parseInt(normalized.slice(2, 4), 16) / 255;
+  const b = parseInt(normalized.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+
+  let h = 0;
+  if (delta !== 0) {
+    if (max === r) h = ((g - b) / delta) % 6;
+    else if (max === g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+  }
+  h = Math.round(h * 60);
+  if (h < 0) h += 360;
+
+  const l = (max + min) / 2;
+  const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+
+  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+};
+
+const getAccentVariableOverrides = (accentColor: string) => {
+  const hex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(accentColor) ? accentColor : "#4f7dff";
+  const triplet = hexToHslTriplet(hex);
+  const [h, sRaw, lRaw] = triplet.split(" ");
+  const s = Number.parseInt(sRaw, 10);
+  const l = Number.parseInt(lRaw, 10);
+
+  const accentMain = `${h} ${clamp(s, 48, 95)}% ${clamp(l, 34, 62)}%`;
+  const accentSecondary = `${h} ${clamp(s + 6, 52, 98)}% ${clamp(l - 8, 24, 54)}%`;
+  const accentHeaderStart = `${h} ${clamp(s + 4, 50, 98)}% ${clamp(l + 9, 34, 74)}%`;
+  const accentHeaderEnd = `${h} ${clamp(s + 8, 54, 98)}% ${clamp(l - 2, 26, 58)}%`;
+
+  return {
+    "--chat-own-bubble": accentMain,
+    "--chat-own-bubble-2": accentSecondary,
+    "--chat-header-start": accentHeaderStart,
+    "--chat-header-end": accentHeaderEnd,
+  } as React.CSSProperties;
+};
+
 const Index = () => {
   const [tab, setTab] = useState<"join" | "create">("join");
   const [displayName, setDisplayName] = useState("");
@@ -133,6 +215,20 @@ const Index = () => {
     return Notification.permission;
   });
   const [localTheme, setLocalTheme] = useState<ChatTheme>("classic");
+  const [themeCustomizations, setThemeCustomizations] = useState<ThemeCustomizationMap>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = localStorage.getItem(THEME_CUSTOMIZATION_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as ThemeCustomizationMap;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
+  const [isThemeEditorOpen, setIsThemeEditorOpen] = useState(false);
+  const [editorAccentColor, setEditorAccentColor] = useState(DEFAULT_THEME_ACCENTS.classic);
+  const [editorBubbleStyle, setEditorBubbleStyle] = useState<BubbleStyle>("instagram");
   const [isTypingIndicatorEnabled, setIsTypingIndicatorEnabled] = useState(true);
   const [isThemeSwitching, setIsThemeSwitching] = useState(false);
   const [isThemeUpdating, setIsThemeUpdating] = useState(false);
@@ -164,6 +260,12 @@ const Index = () => {
 
   const inRoom = Boolean(currentRoom && currentMember);
   const activeTheme = localTheme;
+  const activeThemeCustomization = themeCustomizations[activeTheme];
+  const activeBubbleStyle = activeThemeCustomization?.bubbleStyle ?? "instagram";
+  const activeThemeStyle = useMemo(() => {
+    if (!activeThemeCustomization?.accentColor) return undefined;
+    return getAccentVariableOverrides(activeThemeCustomization.accentColor);
+  }, [activeThemeCustomization?.accentColor]);
   const isMemberLiveActive = (member: RoomMember) => {
     if (!member.is_online) return false;
     const lastSeenMs = new Date(member.last_seen_at).getTime();
@@ -561,6 +663,35 @@ const Index = () => {
     }
 
     setIsThemeUpdating(false);
+  };
+
+  const saveThemeCustomization = () => {
+    if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(editorAccentColor)) {
+      toast.error("Please choose a valid accent color");
+      return;
+    }
+
+    setThemeCustomizations((prev) => {
+      const next = {
+        ...prev,
+        [activeTheme]: {
+          accentColor: editorAccentColor,
+          bubbleStyle: editorBubbleStyle,
+        },
+      };
+      localStorage.setItem(THEME_CUSTOMIZATION_KEY, JSON.stringify(next));
+      return next;
+    });
+
+    setIsThemeEditorOpen(false);
+    toast.success(`${THEME_OPTIONS.find((theme) => theme.id === activeTheme)?.label ?? "Theme"} saved`);
+  };
+
+  const openThemeEditor = () => {
+    const existing = themeCustomizations[activeTheme];
+    setEditorAccentColor(existing?.accentColor ?? DEFAULT_THEME_ACCENTS[activeTheme]);
+    setEditorBubbleStyle(existing?.bubbleStyle ?? "instagram");
+    setIsThemeEditorOpen(true);
   };
 
   const joinRoomByCode = async (codeInput: string) => {
@@ -1078,9 +1209,10 @@ const Index = () => {
 
   return (
     <main
+      style={activeThemeStyle}
       className={`chat-shell chat-theme-${activeTheme} h-[100dvh] overflow-hidden text-foreground ${
         isThemeSwitching ? "chat-theme-switching" : ""
-      }`}
+      } chat-bubble-style-${activeBubbleStyle}`}
     >
       <section className="container mx-auto flex h-full max-w-3xl flex-col gap-2 px-2.5 py-2.5 md:gap-3 md:px-4 md:py-4">
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-2 border px-2.5 py-2.5 md:p-3.5">
@@ -1202,6 +1334,15 @@ const Index = () => {
                         );
                       })}
                     </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={openThemeEditor}
+                      className="chat-action-btn w-full rounded-xl"
+                    >
+                      Edit theme
+                    </Button>
                   </section>
 
                   <Separator />
@@ -1304,7 +1445,7 @@ const Index = () => {
                             isMe
                               ? "chat-bubble-own"
                               : "chat-bubble-peer"
-                          } ${isMe ? "rounded-[16px_16px_6px_16px]" : "rounded-[16px_16px_16px_6px]"}`}
+                          } ${isMe ? "chat-bubble-own-shape" : "chat-bubble-peer-shape"}`}
                         >
                           <p className="text-[10px] font-semibold leading-none opacity-80">{message.sender_name}</p>
                           {message.message_type === "image" ? (
@@ -1455,6 +1596,71 @@ const Index = () => {
           </CardContent>
         </Card>
       </section>
+
+      <AlertDialog open={isThemeEditorOpen} onOpenChange={setIsThemeEditorOpen}>
+        <AlertDialogContent className="rounded-2xl border-border/80">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Edit {THEME_OPTIONS.find((theme) => theme.id === activeTheme)?.label} theme</AlertDialogTitle>
+            <AlertDialogDescription>
+              Customize accent and bubble style for this theme. It will be saved and reused automatically.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground" htmlFor="theme-accent-color">
+                Accent color
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="theme-accent-color"
+                  type="color"
+                  value={editorAccentColor}
+                  onChange={(event) => setEditorAccentColor(event.target.value)}
+                  className="h-10 w-12 cursor-pointer rounded-lg border border-border bg-transparent p-1"
+                />
+                <Input
+                  value={editorAccentColor}
+                  onChange={(event) => setEditorAccentColor(event.target.value)}
+                  placeholder="#4f7dff"
+                  className="h-10"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">Bubble style</p>
+              <div className="grid gap-2">
+                {BUBBLE_STYLE_OPTIONS.map((option) => {
+                  const isActive = editorBubbleStyle === option.id;
+                  return (
+                    <Button
+                      key={option.id}
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setEditorBubbleStyle(option.id)}
+                      className={`h-auto justify-between rounded-xl border px-3 py-2.5 text-left ${
+                        isActive ? "border-primary/60 bg-primary/10" : "border-border/80 bg-background"
+                      }`}
+                    >
+                      <span>
+                        <span className="block text-sm font-semibold">{option.label}</span>
+                        <span className="block text-xs text-muted-foreground">{option.description}</span>
+                      </span>
+                      {isActive && <Check className="h-4 w-4 text-primary" />}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={saveThemeCustomization}>Save theme</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 };
