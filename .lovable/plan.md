@@ -1,62 +1,46 @@
 ## Goal
-Add modern private-chat capabilities (dark mode + custom themes, image sharing, voice notes, online/offline presence, and automated privacy cleanup) while keeping the app lightweight, fast, mobile-friendly, and privacy-focused.
+Make the theme system truly dynamic so switching Classic/Romantic/Midnight/Secret immediately changes the **actual chat UI** (background, header, message bubbles, composer, controls, status chips), not just the selected option state.
 
-## Scope
-1. **Theme system upgrade (dark mode + custom themes)**
-   - Expand room theme options and keep room-wide synchronization in realtime.
-   - Ensure dark mode is explicit and polished, not only implied by the current “midnight” style.
-   - Keep transitions lightweight and mobile-safe.
+## Implementation Plan
+1. **Audit and isolate non-dynamic styling in chat surface**
+   - Review the chat screen markup/classes and identify hardcoded color usages or global tokens (`bg-background`, `text-foreground`, `border-border`, fixed HSL values) that bypass chat theme variables.
+   - Keep structural/layout classes unchanged; only replace color/styling hooks needed for theming.
 
-2. **Image sharing (privacy-first)**
-   - Add image message support to the composer and message list.
-   - Upload images to backend file storage with room-scoped metadata.
-   - Validate file type/size, compress or reject oversized files, and render optimized previews.
-   - Treat images as ephemeral content and include them in 24h auto-delete.
+2. **Standardize theme tokens by UI zone**
+   - Expand/normalize CSS variables in `chat-shell` + per-theme classes so each theme defines a full token set for:
+     - app background layers
+     - header background + text
+     - card/glass surfaces + borders
+     - own/peer message bubbles + text
+     - composer/input/buttons/icons
+     - member chips + online/offline indicators
+     - muted/supporting text and subtle shadows/glows
+   - Ensure every token has a distinct value profile per theme matching your style brief.
 
-3. **Voice notes (30-second max)**
-   - Add press-and-hold / tap-to-record mobile-friendly voice-note control.
-   - Enforce a hard 30s recording limit client-side.
-   - Store audio files in backend storage and send as message entries with duration metadata.
-   - Include voice notes in the same 24h auto-delete policy.
+3. **Map component classes to theme tokens everywhere in-room**
+   - Update `Index.tsx` class usage so all in-room visual pieces consume themed utility classes/CSS vars instead of static palette classes.
+   - Keep behavior logic unchanged (chat, presence, media, typing, etc.); only visual bindings are adjusted.
 
-4. **Presence improvements (online/offline status)**
-   - Keep `room_members.is_online` + `last_seen_at` as the source of truth.
-   - Improve UI presence indicators in member strip and optional status text.
-   - Tighten presence updates on join, leave, tab close, and reconnect paths.
+4. **Make each theme visually distinct by design intent**
+   - **Classic:** bright neutral canvas, soft gray bubbles, light professional header/surfaces.
+   - **Romantic:** warm pink/orange gradients, pastel background glow, cute soft highlights.
+   - **Midnight:** deep navy/black base, neon blue/purple accents, high-contrast white text.
+   - **Secret:** deep green/black stealth palette, matrix-like green glow accents, cyber-dark surfaces.
 
-5. **Automatic privacy cleanup jobs**
-   - Auto-delete all message rows older than 24 hours (text + image + voice metadata).
-   - Auto-delete rooms inactive for 7 days, with cascading cleanup for members/reactions/reads/messages.
-   - Use scheduled backend jobs and lightweight cleanup functions for predictable performance.
+5. **Fix theme-switch feedback and consistency**
+   - Keep current switch animation, but ensure transition applies to all tokenized surfaces so the whole chat visibly morphs on switch.
+   - Verify no stale style from previous theme lingers after switching.
 
-## Database & backend changes
-- Add storage bucket(s) + secure access policies for chat media uploads.
-- Extend `chat_messages.message_type` to support `image` and `voice_note`.
-- Add/confirm metadata structure for media payloads (file path, mime type, size, duration).
-- Add SQL cleanup functions:
-  - `delete_expired_chat_messages()` for 24h expiry
-  - `delete_inactive_rooms()` for 7-day inactivity purge
-- Schedule recurring cleanup via cron + HTTP or SQL invocation, optimized for small batch deletes.
-- Ensure RLS remains privacy-safe and only allows media operations tied to valid room membership.
+6. **Validation pass in preview**
+   - Manually verify all four themes on the in-room screen:
+     - app background changes
+     - header style changes
+     - both message bubble types change
+     - composer/input/button colors change
+     - member/status chips adapt
+   - Confirm mobile-friendly readability/contrast in each theme.
 
-## Frontend changes
-- `src/pages/Index.tsx`
-  - Extend composer with image picker and voice note recording/send flow.
-  - Render image and audio message cards inside existing message feed.
-  - Show clear online/offline signals in compact member list.
-  - Add any additional theme options in settings and apply instantly.
-- `src/index.css`
-  - Add styles for media bubbles, audio controls, recording state, and stronger dark-mode polish.
-  - Keep semantic token usage and maintain dense, mobile-first spacing.
-
-## Performance and privacy guardrails
-- Keep payloads small (image size limits + short voice notes).
-- Keep UI interactions non-blocking (optimistic insert where safe, async media upload feedback).
-- Delete media files from storage when corresponding messages expire or room is purged.
-- Avoid heavy client libraries; prefer native browser APIs for recording/playback.
-
-## Technical details
-- Use existing realtime subscriptions and extend message rendering based on `message_type`.
-- Keep the app anonymous/no-signup as currently designed, but preserve strict room-scoped checks.
-- Implement cleanup in backend-native scheduled jobs so users do not need open clients for deletion.
-- Maintain current mobile ergonomics and compact premium visual language.
+## Technical Notes
+- Primary files: `src/index.css`, `src/pages/Index.tsx`.
+- No backend/data model changes needed.
+- Scope is visual theming only; chat features and logic remain untouched.
