@@ -106,17 +106,19 @@ All colors MUST be HSL.
 
 @layer components {
   .chat-shell {
-    --chat-bg: 210 20% 98%;
-    --chat-bg-soft: 38 95% 94%;
-    --chat-bg-accent: 322 78% 94%;
+    --chat-bg: 210 30% 97%;
+    --chat-bg-soft: 206 34% 93%;
+    --chat-bg-accent: 220 21% 92%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 220 18% 90%;
-    --chat-canvas: 210 30% 98%;
-    --chat-own-bubble: 332 86% 54%;
-    --chat-own-bubble-2: 33 98% 57%;
+    --chat-surface-border: 215 20% 84%;
+    --chat-canvas: 210 28% 96%;
+    --chat-text: 222 33% 14%;
+    --chat-muted: 219 14% 42%;
+    --chat-own-bubble: 222 77% 56%;
+    --chat-own-bubble-2: 221 83% 49%;
     --chat-own-foreground: 210 40% 98%;
-    --chat-peer-bubble: 0 0% 100%;
-    --chat-peer-foreground: 223 20% 16%;
+    --chat-peer-bubble: 216 20% 92%;
+    --chat-peer-foreground: 223 26% 18%;
     --chat-love-bubble: 340 88% 59%;
     --chat-love-bubble-2: 286 78% 62%;
     --chat-love-foreground: 0 0% 100%;
@@ -124,15 +126,31 @@ All colors MUST be HSL.
     --chat-reaction-active-foreground: 338 48% 25%;
     --chat-glass: 0 0% 100% / 0.74;
     --chat-glass-strong: 0 0% 100% / 0.92;
-    --chat-header-start: 338 88% 54%;
-    --chat-header-end: 32 96% 56%;
+    --chat-header-start: 212 52% 96%;
+    --chat-header-end: 210 42% 92%;
+    --chat-header-text: 220 39% 20%;
+    --chat-header-subtext: 220 20% 34%;
+    --chat-online-dot: 145 69% 38%;
+    --chat-online-text: 145 68% 30%;
     --chat-shadow-soft: 220 23% 20% / 0.1;
     --chat-shadow-elevated: 224 34% 17% / 0.16;
+    --background: var(--chat-bg);
+    --foreground: var(--chat-text);
+    --muted-foreground: var(--chat-muted);
+    --border: var(--chat-surface-border);
+    --input: var(--chat-surface-border);
+    --card: var(--chat-surface);
+    --card-foreground: var(--chat-text);
+    --popover: var(--chat-surface);
+    --popover-foreground: var(--chat-text);
+    --primary: var(--chat-own-bubble);
+    --primary-foreground: var(--chat-own-foreground);
     background:
       radial-gradient(circle at 12% 10%, hsl(var(--chat-bg-soft) / 0.9) 0%, transparent 38%),
       radial-gradient(circle at 88% 12%, hsl(var(--chat-bg-accent) / 0.82) 0%, transparent 34%),
       hsl(var(--chat-bg));
-    transition: background 260ms ease;
+    color: hsl(var(--chat-text));
+    transition: background 260ms ease, color 220ms ease;
   }
 
   .chat-theme-switching {
@@ -353,6 +371,14 @@ All colors MUST be HSL.
     transition: background 260ms ease, box-shadow 220ms ease;
   }
 
+  .chat-topbar-title {
+    color: hsl(var(--chat-header-text));
+  }
+
+  .chat-topbar-subtitle {
+    color: hsl(var(--chat-header-subtext));
+  }
+
   .chat-pill-group {
     background-color: hsl(var(--chat-glass-strong));
     border: 1px solid hsl(var(--chat-surface-border) / 0.9);
@@ -501,7 +527,7 @@ All colors MUST be HSL.
   .chat-dm-input {
     font-size: 14px;
     line-height: 1.2;
-    color: hsl(var(--foreground));
+    color: hsl(var(--chat-text));
   }
 
   .chat-dm-input::placeholder {
@@ -525,7 +551,7 @@ All colors MUST be HSL.
   }
 
   .chat-media-btn {
-    color: hsl(var(--foreground));
+    color: hsl(var(--chat-text));
     border: 1px solid hsl(var(--chat-surface-border) / 0.72);
     background-color: hsl(var(--chat-glass));
   }
@@ -613,8 +639,8 @@ All colors MUST be HSL.
   }
 
   .chat-member-dot-online {
-    background-color: hsl(142 72% 45%);
-    box-shadow: 0 0 0 2px hsl(142 72% 45% / 0.18);
+    background-color: hsl(var(--chat-online-dot));
+    box-shadow: 0 0 0 2px hsl(var(--chat-online-dot) / 0.2);
   }
 
   .chat-member-dot-offline {
@@ -622,7 +648,7 @@ All colors MUST be HSL.
   }
 
   .chat-member-status-online {
-    color: hsl(142 68% 36%);
+    color: hsl(var(--chat-online-text));
   }
 
   .chat-member-status-offline {
@@ -786,17 +812,19 @@ All colors MUST be HSL.
   }
 
   .chat-theme-classic {
-    --chat-bg: 210 20% 98%;
-    --chat-bg-soft: 38 95% 94%;
-    --chat-bg-accent: 322 78% 94%;
+    --chat-bg: 210 30% 97%;
+    --chat-bg-soft: 206 34% 93%;
+    --chat-bg-accent: 220 21% 92%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 220 18% 90%;
-    --chat-canvas: 210 30% 98%;
-    --chat-own-bubble: 332 86% 54%;
-    --chat-own-bubble-2: 33 98% 57%;
+    --chat-surface-border: 215 20% 84%;
+    --chat-canvas: 210 28% 96%;
+    --chat-text: 222 33% 14%;
+    --chat-muted: 219 14% 42%;
+    --chat-own-bubble: 222 77% 56%;
+    --chat-own-bubble-2: 221 83% 49%;
     --chat-own-foreground: 210 40% 98%;
-    --chat-peer-bubble: 0 0% 100%;
-    --chat-peer-foreground: 223 20% 16%;
+    --chat-peer-bubble: 216 20% 92%;
+    --chat-peer-foreground: 223 26% 18%;
     --chat-love-bubble: 340 88% 59%;
     --chat-love-bubble-2: 286 78% 62%;
     --chat-love-foreground: 0 0% 100%;
@@ -804,24 +832,30 @@ All colors MUST be HSL.
     --chat-reaction-active-foreground: 338 48% 25%;
     --chat-glass: 0 0% 100% / 0.74;
     --chat-glass-strong: 0 0% 100% / 0.92;
-    --chat-header-start: 338 88% 54%;
-    --chat-header-end: 32 96% 56%;
+    --chat-header-start: 212 52% 96%;
+    --chat-header-end: 210 42% 92%;
+    --chat-header-text: 220 39% 20%;
+    --chat-header-subtext: 220 20% 34%;
+    --chat-online-dot: 145 69% 38%;
+    --chat-online-text: 145 68% 30%;
     --chat-shadow-soft: 220 23% 20% / 0.1;
     --chat-shadow-elevated: 224 34% 17% / 0.16;
   }
 
   .chat-theme-romantic {
-    --chat-bg: 334 100% 97%;
-    --chat-bg-soft: 35 100% 93%;
-    --chat-bg-accent: 305 88% 91%;
+    --chat-bg: 336 100% 97%;
+    --chat-bg-soft: 18 100% 91%;
+    --chat-bg-accent: 321 87% 90%;
     --chat-surface: 0 0% 100%;
-    --chat-surface-border: 342 58% 88%;
-    --chat-canvas: 338 100% 98%;
-    --chat-own-bubble: 340 86% 54%;
-    --chat-own-bubble-2: 23 97% 59%;
+    --chat-surface-border: 336 56% 85%;
+    --chat-canvas: 336 100% 96%;
+    --chat-text: 336 35% 21%;
+    --chat-muted: 335 18% 43%;
+    --chat-own-bubble: 337 88% 62%;
+    --chat-own-bubble-2: 22 98% 62%;
     --chat-own-foreground: 0 0% 100%;
-    --chat-peer-bubble: 0 0% 100%;
-    --chat-peer-foreground: 337 34% 22%;
+    --chat-peer-bubble: 340 100% 98%;
+    --chat-peer-foreground: 335 32% 24%;
     --chat-love-bubble: 346 84% 61%;
     --chat-love-bubble-2: 292 84% 64%;
     --chat-love-foreground: 0 0% 100%;
@@ -829,35 +863,45 @@ All colors MUST be HSL.
     --chat-reaction-active-foreground: 334 44% 26%;
     --chat-glass: 0 0% 100% / 0.76;
     --chat-glass-strong: 0 0% 100% / 0.9;
-    --chat-header-start: 339 88% 60%;
-    --chat-header-end: 28 98% 60%;
-    --chat-shadow-soft: 336 45% 24% / 0.11;
-    --chat-shadow-elevated: 334 53% 28% / 0.22;
+    --chat-header-start: 340 92% 62%;
+    --chat-header-end: 22 98% 62%;
+    --chat-header-text: 0 0% 100%;
+    --chat-header-subtext: 0 0% 100% / 0.86;
+    --chat-online-dot: 142 71% 43%;
+    --chat-online-text: 145 62% 32%;
+    --chat-shadow-soft: 337 42% 24% / 0.15;
+    --chat-shadow-elevated: 336 54% 27% / 0.24;
   }
 
   .chat-theme-midnight {
-    --chat-bg: 231 45% 10%;
-    --chat-bg-soft: 308 38% 18%;
-    --chat-bg-accent: 22 75% 26%;
-    --chat-surface: 228 37% 13%;
-    --chat-surface-border: 228 22% 24%;
-    --chat-canvas: 228 37% 11%;
-    --chat-own-bubble: 333 84% 56%;
-    --chat-own-bubble-2: 30 93% 57%;
-    --chat-own-foreground: 240 33% 98%;
-    --chat-peer-bubble: 229 20% 20%;
-    --chat-peer-foreground: 210 40% 96%;
+    --chat-bg: 228 40% 8%;
+    --chat-bg-soft: 255 62% 17%;
+    --chat-bg-accent: 214 61% 15%;
+    --chat-surface: 230 31% 12%;
+    --chat-surface-border: 234 23% 25%;
+    --chat-canvas: 228 43% 9%;
+    --chat-text: 219 39% 96%;
+    --chat-muted: 224 18% 70%;
+    --chat-own-bubble: 259 92% 61%;
+    --chat-own-bubble-2: 216 91% 57%;
+    --chat-own-foreground: 230 50% 98%;
+    --chat-peer-bubble: 232 24% 18%;
+    --chat-peer-foreground: 218 37% 93%;
     --chat-love-bubble: 340 80% 58%;
     --chat-love-bubble-2: 22 91% 57%;
     --chat-love-foreground: 0 0% 100%;
-    --chat-reaction-active: 335 44% 32%;
-    --chat-reaction-active-foreground: 0 0% 100%;
-    --chat-glass: 230 34% 14% / 0.74;
-    --chat-glass-strong: 230 35% 15% / 0.88;
-    --chat-header-start: 337 82% 56%;
-    --chat-header-end: 30 90% 54%;
-    --chat-shadow-soft: 231 39% 3% / 0.22;
-    --chat-shadow-elevated: 230 50% 2% / 0.42;
+    --chat-reaction-active: 257 42% 33%;
+    --chat-reaction-active-foreground: 220 47% 96%;
+    --chat-glass: 230 30% 14% / 0.82;
+    --chat-glass-strong: 230 34% 14% / 0.92;
+    --chat-header-start: 258 92% 62%;
+    --chat-header-end: 213 94% 58%;
+    --chat-header-text: 233 58% 98%;
+    --chat-header-subtext: 227 100% 89%;
+    --chat-online-dot: 155 70% 45%;
+    --chat-online-text: 160 50% 72%;
+    --chat-shadow-soft: 231 48% 3% / 0.32;
+    --chat-shadow-elevated: 230 56% 2% / 0.5;
   }
 
   .chat-theme-midnight .chat-settings-theme-option-idle {
@@ -869,28 +913,34 @@ All colors MUST be HSL.
   }
 
   .chat-theme-secret {
-    --chat-bg: 200 28% 6%;
-    --chat-bg-soft: 173 58% 12%;
-    --chat-bg-accent: 149 35% 11%;
-    --chat-surface: 189 34% 9%;
-    --chat-surface-border: 185 24% 22%;
-    --chat-canvas: 192 38% 8%;
-    --chat-own-bubble: 165 84% 33%;
-    --chat-own-bubble-2: 145 76% 28%;
-    --chat-own-foreground: 160 44% 97%;
-    --chat-peer-bubble: 193 24% 15%;
-    --chat-peer-foreground: 170 22% 92%;
+    --chat-bg: 154 23% 5%;
+    --chat-bg-soft: 148 37% 10%;
+    --chat-bg-accent: 178 36% 8%;
+    --chat-surface: 158 20% 9%;
+    --chat-surface-border: 155 30% 23%;
+    --chat-canvas: 151 25% 7%;
+    --chat-text: 142 31% 92%;
+    --chat-muted: 150 21% 63%;
+    --chat-own-bubble: 151 85% 28%;
+    --chat-own-bubble-2: 170 88% 24%;
+    --chat-own-foreground: 150 56% 96%;
+    --chat-peer-bubble: 158 18% 15%;
+    --chat-peer-foreground: 150 35% 90%;
     --chat-love-bubble: 166 74% 35%;
     --chat-love-bubble-2: 185 74% 31%;
     --chat-love-foreground: 180 25% 96%;
-    --chat-reaction-active: 163 50% 29%;
-    --chat-reaction-active-foreground: 168 35% 95%;
-    --chat-glass: 188 35% 10% / 0.78;
-    --chat-glass-strong: 188 36% 12% / 0.9;
-    --chat-header-start: 162 78% 36%;
-    --chat-header-end: 189 80% 36%;
-    --chat-shadow-soft: 188 74% 2% / 0.22;
-    --chat-shadow-elevated: 184 84% 2% / 0.42;
+    --chat-reaction-active: 151 52% 25%;
+    --chat-reaction-active-foreground: 150 37% 95%;
+    --chat-glass: 154 20% 10% / 0.82;
+    --chat-glass-strong: 154 20% 11% / 0.9;
+    --chat-header-start: 144 80% 24%;
+    --chat-header-end: 173 92% 22%;
+    --chat-header-text: 142 51% 93%;
+    --chat-header-subtext: 145 53% 80%;
+    --chat-online-dot: 137 88% 46%;
+    --chat-online-text: 135 61% 64%;
+    --chat-shadow-soft: 150 80% 2% / 0.3;
+    --chat-shadow-elevated: 150 88% 2% / 0.52;
   }
 
   .chat-theme-secret .chat-settings-theme-option-idle {
