@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
@@ -191,7 +191,7 @@ const getAccentVariableOverrides = (accentColor: string) => {
     "--chat-own-bubble-2": accentSecondary,
     "--chat-header-start": accentHeaderStart,
     "--chat-header-end": accentHeaderEnd,
-  } as React.CSSProperties;
+  } as CSSProperties;
 };
 
 const Index = () => {
