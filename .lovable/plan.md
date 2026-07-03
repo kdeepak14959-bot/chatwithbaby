@@ -1,37 +1,35 @@
-## Goal
-Transform the first screen into a premium Notes-style experience (Keep/Apple Notes/Notion vibe), while keeping private chat hidden until a valid secret room code is entered.
+## Plan
 
-## Implementation Plan
-1. **Restructure entry flow into a Notes-first shell**
-   - Replace the current obvious chat landing view with a notes workspace layout (top bar, note grid/list, search/action controls, polished empty/content states).
-   - Remove visible chat language from first-view UI (no “chat/join room” framing on initial load).
+1. **Reframe the default experience as a premium Notes app**
+   - Replace the current not-in-room landing surface with a notes-first layout (toolbar, search/actions, notes grid/list, high-end spacing/typography).
+   - Remove obvious chat-first wording from initial UI so the product reads like Notes on first open.
 
-2. **Add a discreet private-access gate**
-   - Introduce a subtle “locked/private note” access point in the Notes UI that opens a secure code prompt.
-   - Keep chat inaccessible until code validation succeeds.
+2. **Add a hidden private access path**
+   - Add a subtle locked/private entry point (for example: a lock action in the toolbar or a protected note card) that opens a room-code prompt.
+   - Keep this entry discreet so users don’t immediately recognize a private chat feature.
 
-3. **Wire secret code validation to existing room logic**
-   - Reuse current room code validation/join pipeline so only valid codes unlock chat.
-   - On invalid code, keep user inside Notes surface and show clear error feedback without exposing chat UI.
+3. **Gate chat strictly behind valid secret room code**
+   - Reuse existing room code validation/join flow.
+   - Show chat UI only after successful validation.
+   - On invalid code, stay in Notes mode with clear error feedback and no chat reveal.
 
-4. **Control reveal states cleanly**
-   - Add explicit UI state modes:
-     - **Notes Mode (default)**
-     - **Code Unlock Modal/Panel**
-     - **Chat Mode (only after successful code check)**
-   - Ensure logout/leave-room returns to Notes Mode and hides chat again.
+4. **Implement clean mode transitions**
+   - Define explicit states:
+     - **Notes mode** (default)
+     - **Unlock prompt** (code entry)
+     - **Chat mode** (after valid code)
+   - Ensure leaving room returns to Notes mode and hides chat again.
 
-5. **Premium Notes visual system pass**
-   - Update tokens/classes for Notes mode only: neutral paper-like backgrounds, subtle depth, compact toolbar, refined cards, clean typography, professional spacing.
-   - Keep existing in-chat theme system intact once unlocked.
+5. **Preserve existing chat behavior and themes**
+   - Keep all current in-room chat functionality intact (presence, messages, media, theme switching, theme customization).
+   - Limit changes to entry UX, visibility flow, and styling for the default Notes surface.
 
-6. **Validation checklist**
-   - Verify first impression reads as a notes app, not a private chat product.
-   - Verify chat cannot be reached without valid secret code.
-   - Verify successful code unlock transitions into current chat room experience.
-   - Verify returning/refresh behavior preserves intended privacy gating.
+6. **Validation pass**
+   - Confirm first impression looks like a premium notes app.
+   - Confirm no direct chat access without valid code.
+   - Confirm unlock flow reliably transitions to chat and back.
 
-## Technical Notes
-- Primary file: `src/pages/Index.tsx` (entry-state flow + UI composition).
-- Supporting styles: `src/index.css` (Notes-mode styling tokens/components).
-- No backend schema changes expected; existing room-code data and joins can be reused.
+## Technical details
+- **Primary files:** `src/pages/Index.tsx`, `src/index.css`
+- **No database migration needed:** existing room code and join logic can be reused.
+- **Scope:** frontend UX/state and styling only; backend logic remains unchanged.
