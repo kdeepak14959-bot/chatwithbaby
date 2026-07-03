@@ -26,10 +26,14 @@ import { toast } from "sonner";
 import {
   Bell,
   Check,
+  FileText,
   ImagePlus,
   LogOut,
+  LockKeyhole,
   Mic,
+  NotebookText,
   Palette,
+  Search,
   Send,
   Settings2,
   Square,
@@ -117,13 +121,6 @@ const getParticipantToken = () => {
   return token;
 };
 
-const generateCode = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 6 })
-    .map(() => chars[Math.floor(Math.random() * chars.length)])
-    .join("");
-};
-
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], {
     hour: "2-digit",
@@ -194,12 +191,38 @@ const getAccentVariableOverrides = (accentColor: string) => {
   } as CSSProperties;
 };
 
+const NOTES_PREVIEW = [
+  {
+    id: "n1",
+    title: "Morning Check-in",
+    body: "Milk, smile tracker, nap window at 11:30, story time after lunch.",
+    meta: "Pinned • Today",
+  },
+  {
+    id: "n2",
+    title: "Favorite Words",
+    body: "Mumma, ball, moon, wow. Add voice clips for pronunciation moments.",
+    meta: "Updated 1h ago",
+  },
+  {
+    id: "n3",
+    title: "Play Ideas",
+    body: "Cloud blocks, color cards, bedtime puppet routine, clap-count game.",
+    meta: "Shared list",
+  },
+  {
+    id: "n4",
+    title: "Cute Moments",
+    body: "Tiny laugh at bubbles and sleepy wink before nap. Save as memory.",
+    meta: "Journal",
+  },
+];
+
 const Index = () => {
-  const [tab, setTab] = useState<"join" | "create">("join");
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  const [customCode, setCustomCode] = useState("");
-  const [isCreatingRandom, setIsCreatingRandom] = useState(true);
+  const [isUnlockOpen, setIsUnlockOpen] = useState(false);
+  const [notesSearch, setNotesSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
 
