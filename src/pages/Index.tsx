@@ -5,7 +5,6 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -299,6 +298,16 @@ const Index = () => {
   const onlineMembers = useMemo(() => members.filter((member) => isMemberLiveActive(member)), [members, presenceNow]);
   const onlineCount = onlineMembers.length;
   const offlineCount = Math.max(members.length - onlineCount, 0);
+  const filteredNotes = useMemo(() => {
+    const keyword = notesSearch.trim().toLowerCase();
+    if (!keyword) return NOTES_PREVIEW;
+    return NOTES_PREVIEW.filter(
+      (note) =>
+        note.title.toLowerCase().includes(keyword) ||
+        note.body.toLowerCase().includes(keyword) ||
+        note.meta.toLowerCase().includes(keyword),
+    );
+  }, [notesSearch]);
 
   useEffect(() => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
@@ -758,58 +767,11 @@ const Index = () => {
     bindRealtime(roomRes.data.id);
   };
 
-  const handleCreateRoom = async () => {
-    try {
-      setIsBusy(true);
-      const nickname = nameSchema.parse(displayName);
-
-      let code = "";
-      if (isCreatingRandom) {
-        for (let i = 0; i < 5; i += 1) {
-          const candidate = generateCode();
-          const exists = await supabase.from("chat_rooms").select("id").eq("code", candidate).maybeSingle();
-          if (!exists.data) {
-            code = candidate;
-            break;
-          }
-        }
-        if (!code) throw new Error("Could not generate a room code. Please try again.");
-      } else {
-        code = roomCodeSchema.parse(customCode);
-      }
-
-      const createRes = await supabase
-        .from("chat_rooms")
-        .insert({
-          code,
-          created_by_name: nickname,
-          max_participants: 5,
-          theme: "classic",
-        })
-        .select("*")
-        .single();
-
-      if (createRes.error) {
-        if (createRes.error.message.toLowerCase().includes("duplicate")) {
-          throw new Error("That room code is already in use.");
-        }
-        throw createRes.error;
-      }
-
-      toast.success(`Room ${code} created`);
-      setRoomCode(code);
-      await joinRoomByCode(code);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create room");
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
   const handleJoinRoom = async () => {
     try {
       setIsBusy(true);
       await joinRoomByCode(roomCode);
+      setIsUnlockOpen(false);
       toast.success("Joined room");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not join room");
@@ -1119,112 +1081,113 @@ const Index = () => {
 
   if (!inRoom) {
     return (
-      <main className="chat-shell min-h-screen bg-background text-foreground">
-        <section className="container mx-auto flex min-h-screen max-w-xl items-center px-4 py-8">
-          <Card className="chat-landing-card w-full overflow-hidden border-border/70">
-            <CardHeader className="chat-landing-header space-y-3 pb-5">
-              <div className="relative z-[1] mb-1 flex items-start justify-between gap-2">
-                <Badge variant="secondary" className="chat-landing-badge rounded-full px-3 py-1 text-xs">
-                  Safe play chat
+      <main className="notes-shell chat-shell min-h-screen bg-background text-foreground">
+        <section className="container mx-auto flex min-h-screen max-w-6xl flex-col gap-5 px-4 py-6 md:gap-6 md:px-6 md:py-8">
+          <header className="notes-appbar rounded-2xl border border-border/70 px-4 py-3 md:px-5 md:py-3.5">
+            <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
+              <span className="notes-brand inline-flex h-10 w-10 items-center justify-center rounded-xl" aria-hidden="true">
+                <NotebookText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-lg font-semibold leading-tight text-foreground">Chat With Baby Notes</h1>
+                <p className="truncate text-xs text-muted-foreground">Your daily moments, ideas, and memory snippets</p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setIsUnlockOpen((prev) => !prev)}
+                className="notes-lock-btn chat-action-btn rounded-full"
+              >
+                <LockKeyhole className="h-4 w-4" />
+                Private Space
+              </Button>
+            </div>
+            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-border/70 bg-card/85 px-3 py-2.5">
+              <Search className="h-4 w-4 text-muted-foreground" />
+              <Input
+                value={notesSearch}
+                onChange={(event) => setNotesSearch(event.target.value)}
+                className="h-auto border-0 bg-transparent px-0 py-0 text-sm focus-visible:ring-0"
+                placeholder="Search notes"
+                aria-label="Search notes"
+              />
+            </div>
+          </header>
+
+          <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+            <section className="notes-board rounded-2xl border border-border/70 p-3 md:p-4" aria-label="Notes board">
+              <div className="mb-3 flex items-center justify-between gap-2 md:mb-4">
+                <p className="text-sm font-semibold text-foreground">Pinned</p>
+                <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
+                  {filteredNotes.length} notes
                 </Badge>
-                <Badge variant="secondary" className="chat-landing-badge rounded-full px-3 py-1 text-xs">
-                  Kid-friendly
-                </Badge>
               </div>
-
-              <div className="relative z-[1] chat-mascot-wrap mx-auto" aria-hidden="true">
-                <div className="chat-mascot-cloud" />
-                <div className="chat-mascot-head">
-                  <span className="chat-mascot-ear chat-mascot-ear-left" />
-                  <span className="chat-mascot-ear chat-mascot-ear-right" />
-                  <span className="chat-mascot-eye chat-mascot-eye-left" />
-                  <span className="chat-mascot-eye chat-mascot-eye-right" />
-                  <span className="chat-mascot-mouth" />
-                </div>
-              </div>
-
-              <h1 className="chat-landing-title relative z-[1] text-center text-3xl font-semibold leading-tight">
-                Chat With Baby
-              </h1>
-              <CardDescription className="relative z-[1] text-center text-sm leading-relaxed text-muted-foreground/95">
-                Enter your nickname and jump into a soft, fun playroom chat.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="chat-landing-body space-y-5 pt-1">
-              <div className="space-y-2.5">
-                <label htmlFor="name" className="text-sm font-medium">
-                  Your nickname
-                </label>
-                <Input
-                  className="chat-landing-input h-12 rounded-[18px]"
-                  id="name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Little Star"
-                  maxLength={32}
-                />
-              </div>
-
-              <Tabs value={tab} onValueChange={(value) => setTab(value as "join" | "create")}> 
-                <TabsList className="chat-landing-switcher grid h-auto w-full grid-cols-2 rounded-2xl p-1">
-                  <TabsTrigger value="join" className="chat-landing-tab rounded-xl">
-                    Join playroom
-                  </TabsTrigger>
-                  <TabsTrigger value="create" className="chat-landing-tab rounded-xl">
-                    Create room
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="join" className="mt-4 space-y-3">
-                  <Input
-                    className="chat-landing-input h-12 rounded-[18px]"
-                    value={roomCode}
-                    onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                    placeholder="Enter play code"
-                    maxLength={16}
-                  />
-                  <Button className="chat-landing-main-btn chat-action-btn w-full rounded-2xl" onClick={handleJoinRoom} disabled={isBusy}>
-                    Start chatting
-                  </Button>
-                </TabsContent>
-
-                <TabsContent value="create" className="mt-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant={isCreatingRandom ? "default" : "secondary"}
-                      className="chat-landing-secondary-btn chat-action-btn rounded-2xl"
-                      onClick={() => setIsCreatingRandom(true)}
-                      type="button"
-                    >
-                      Random code
-                    </Button>
-                    <Button
-                      variant={isCreatingRandom ? "secondary" : "default"}
-                      className="chat-landing-secondary-btn chat-action-btn rounded-2xl"
-                      onClick={() => setIsCreatingRandom(false)}
-                      type="button"
-                    >
-                      Custom code
-                    </Button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {filteredNotes.length > 0 ? (
+                  filteredNotes.map((note) => (
+                    <article key={note.id} className="notes-note-card rounded-xl border border-border/70 p-3.5">
+                      <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                      <h2 className="text-sm font-semibold text-foreground">{note.title}</h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{note.body}</p>
+                      <p className="mt-3 text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                    </article>
+                  ))
+                ) : (
+                  <div className="col-span-full rounded-xl border border-dashed border-border/70 bg-card/70 p-5 text-center text-sm text-muted-foreground">
+                    No matching notes found.
                   </div>
+                )}
+              </div>
+            </section>
 
-                  {!isCreatingRandom && (
+            <aside className="space-y-3">
+              <Card className="notes-profile-card rounded-2xl border-border/70">
+                <CardHeader className="space-y-1.5 pb-2">
+                  <p className="text-sm font-semibold text-foreground">Workspace Profile</p>
+                  <CardDescription className="text-xs">Set your display name for shared spaces.</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-1">
+                  <Input
+                    className="h-10 rounded-xl"
+                    id="name"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Your nickname"
+                    maxLength={32}
+                  />
+                </CardContent>
+              </Card>
+
+              {isUnlockOpen && (
+                <Card className="notes-lock-card rounded-2xl border-border/70">
+                  <CardHeader className="space-y-1.5 pb-2">
+                    <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <LockKeyhole className="h-4 w-4" /> Access Private Space
+                    </p>
+                    <CardDescription className="text-xs">Enter your secret room code to continue.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-1">
                     <Input
-                      className="chat-landing-input h-12 rounded-[18px]"
-                      value={customCode}
-                      onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
-                      placeholder="Choose code (4-16 chars)"
+                      className="h-10 rounded-xl"
+                      value={roomCode}
+                      onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                      placeholder="Enter secret code"
                       maxLength={16}
                     />
-                  )}
-
-                  <Button className="chat-landing-main-btn chat-action-btn w-full rounded-2xl" onClick={handleCreateRoom} disabled={isBusy}>
-                    Create playroom
-                  </Button>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
+                    <Button
+                      className="notes-unlock-btn chat-action-btn w-full rounded-xl"
+                      onClick={handleJoinRoom}
+                      disabled={isBusy}
+                    >
+                      {isBusy ? "Checking..." : "Unlock"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </aside>
+          </div>
         </section>
       </main>
     );
