@@ -109,6 +109,9 @@ const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_VOICE_SECONDS = 30;
 const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 const LIVE_ACTIVE_WINDOW_MS = 90 * 1000;
+const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ROOM_CODE_LENGTH = 6;
+const MAX_ROOM_CODE_RETRIES = 5;
 
 const TOKEN_KEY = "private-chat-participant-token";
 
@@ -125,6 +128,13 @@ const formatTime = (iso: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+const generateSecretRoomCode = () => {
+  const chars = Array.from({ length: ROOM_CODE_LENGTH }, () =>
+    ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)],
+  );
+  return chars.join("");
+};
 
 const normalizeTheme = (theme?: string | null): ChatTheme => {
   if (theme === "romantic" || theme === "midnight" || theme === "secret") return theme;
@@ -224,6 +234,7 @@ const Index = () => {
   const [notesSearch, setNotesSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
   const [currentRoom, setCurrentRoom] = useState<ChatRoom | null>(null);
   const [currentMember, setCurrentMember] = useState<RoomMember | null>(null);
@@ -780,6 +791,52 @@ const Index = () => {
     }
   };
 
+  const createRoomWithSecretCode = async () => {
+    const nickname = nameSchema.parse(displayName);
+
+    for (let attempt = 0; attempt < MAX_ROOM_CODE_RETRIES; attempt += 1) {
+      const generatedCode = generateSecretRoomCode();
+      const { data, error } = await supabase
+        .from("chat_rooms")
+        .insert({
+          code: generatedCode,
+          created_by_name: nickname,
+          max_participants: 5,
+          theme: localTheme,
+        })
+        .select("id")
+        .single();
+
+      if (!error && data) {
+        await joinRoomByCode(generatedCode);
+        return generatedCode;
+      }
+
+      const isDuplicateCode =
+        error?.code === "23505" || error?.message?.toLowerCase().includes("chat_rooms_code_key") || false;
+
+      if (!isDuplicateCode) {
+        throw error;
+      }
+    }
+
+    throw new Error("Couldn't generate a unique room code. Please try again.");
+  };
+
+  const handleCreatePrivateRoom = async () => {
+    try {
+      setIsCreatingRoom(true);
+      const createdCode = await createRoomWithSecretCode();
+      setRoomCode(createdCode);
+      setIsUnlockOpen(false);
+      toast.success(`Private room created · code ${createdCode}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create private room");
+    } finally {
+      setIsCreatingRoom(false);
+    }
+  };
+
   const handleSend = async () => {
     if (!currentRoom || !currentMember) return;
 
@@ -1166,7 +1223,7 @@ const Index = () => {
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
                       <LockKeyhole className="h-4 w-4" /> Access Private Space
                     </p>
-                    <CardDescription className="text-xs">Enter your secret room code to continue.</CardDescription>
+                    <CardDescription className="text-xs">Enter a secret room code or create a new one.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 pt-1">
                     <Input
@@ -1179,9 +1236,18 @@ const Index = () => {
                     <Button
                       className="notes-unlock-btn chat-action-btn w-full rounded-xl"
                       onClick={handleJoinRoom}
-                      disabled={isBusy}
+                      disabled={isBusy || isCreatingRoom}
                     >
                       {isBusy ? "Checking..." : "Unlock"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="chat-action-btn w-full rounded-xl"
+                      onClick={handleCreatePrivateRoom}
+                      disabled={isBusy || isCreatingRoom}
+                    >
+                      {isCreatingRoom ? "Creating private room..." : "Create private room"}
                     </Button>
                   </CardContent>
                 </Card>
