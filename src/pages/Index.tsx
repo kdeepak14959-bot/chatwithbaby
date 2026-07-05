@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -32,6 +33,7 @@ import {
   Mic,
   NotebookText,
   Palette,
+  Plus,
   Search,
   Send,
   Settings2,
@@ -67,6 +69,13 @@ type ThemeCustomization = {
 };
 
 type ThemeCustomizationMap = Partial<Record<ChatTheme, ThemeCustomization>>;
+
+type NoteItem = {
+  id: string;
+  title: string;
+  body: string;
+  meta: string;
+};
 
 const THEME_OPTIONS: ThemeOption[] = [
   { id: "classic", label: "Classic" },
@@ -114,6 +123,7 @@ const ROOM_CODE_LENGTH = 6;
 const MAX_ROOM_CODE_RETRIES = 5;
 
 const TOKEN_KEY = "private-chat-participant-token";
+const NOTES_STORAGE_KEY = "private-notes-items-v1";
 
 const getParticipantToken = () => {
   const existing = localStorage.getItem(TOKEN_KEY);
@@ -200,7 +210,7 @@ const getAccentVariableOverrides = (accentColor: string) => {
   } as CSSProperties;
 };
 
-const NOTES_PREVIEW = [
+const NOTES_PREVIEW: NoteItem[] = [
   {
     id: "n1",
     title: "Morning Check-in",
@@ -230,8 +240,24 @@ const NOTES_PREVIEW = [
 const Index = () => {
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
+  const [customRoomCode, setCustomRoomCode] = useState("");
   const [isUnlockOpen, setIsUnlockOpen] = useState(false);
   const [notesSearch, setNotesSearch] = useState("");
+  const [notes, setNotes] = useState<NoteItem[]>(() => {
+    if (typeof window === "undefined") return NOTES_PREVIEW;
+    try {
+      const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+      if (!raw) return NOTES_PREVIEW;
+      const parsed = JSON.parse(raw) as NoteItem[];
+      if (!Array.isArray(parsed)) return NOTES_PREVIEW;
+      return parsed.filter((item) => item && typeof item.id === "string");
+    } catch {
+      return NOTES_PREVIEW;
+    }
+  });
+  const [isCreateNoteOpen, setIsCreateNoteOpen] = useState(false);
+  const [newNoteTitle, setNewNoteTitle] = useState("");
+  const [newNoteBody, setNewNoteBody] = useState("");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -311,14 +337,18 @@ const Index = () => {
   const offlineCount = Math.max(members.length - onlineCount, 0);
   const filteredNotes = useMemo(() => {
     const keyword = notesSearch.trim().toLowerCase();
-    if (!keyword) return NOTES_PREVIEW;
-    return NOTES_PREVIEW.filter(
+    if (!keyword) return notes;
+    return notes.filter(
       (note) =>
         note.title.toLowerCase().includes(keyword) ||
         note.body.toLowerCase().includes(keyword) ||
         note.meta.toLowerCase().includes(keyword),
     );
-  }, [notesSearch]);
+  }, [notes, notesSearch]);
+
+  useEffect(() => {
+    localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  }, [notes]);
 
   useEffect(() => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
@@ -791,32 +821,37 @@ const Index = () => {
     }
   };
 
-  const createRoomWithSecretCode = async () => {
+  const createRoomByCode = async (codeInput: string) => {
+    const code = roomCodeSchema.parse(codeInput);
     const nickname = nameSchema.parse(displayName);
 
+    const { error } = await supabase.from("chat_rooms").insert({
+      code,
+      created_by_name: nickname,
+      max_participants: 5,
+      theme: localTheme,
+    });
+
+    if (error) throw error;
+    return code;
+  };
+
+  const createRoomWithSecretCode = async () => {
     for (let attempt = 0; attempt < MAX_ROOM_CODE_RETRIES; attempt += 1) {
       const generatedCode = generateSecretRoomCode();
-      const { data, error } = await supabase
-        .from("chat_rooms")
-        .insert({
-          code: generatedCode,
-          created_by_name: nickname,
-          max_participants: 5,
-          theme: localTheme,
-        })
-        .select("id")
-        .single();
-
-      if (!error && data) {
+      try {
+        await createRoomByCode(generatedCode);
         await joinRoomByCode(generatedCode);
         return generatedCode;
-      }
+      } catch (error) {
+        const isDuplicateCode =
+          (error as { code?: string; message?: string })?.code === "23505" ||
+          (error as { message?: string })?.message?.toLowerCase().includes("chat_rooms_code_key") ||
+          false;
 
-      const isDuplicateCode =
-        error?.code === "23505" || error?.message?.toLowerCase().includes("chat_rooms_code_key") || false;
-
-      if (!isDuplicateCode) {
-        throw error;
+        if (!isDuplicateCode) {
+          throw error;
+        }
       }
     }
 
@@ -835,6 +870,55 @@ const Index = () => {
     } finally {
       setIsCreatingRoom(false);
     }
+  };
+
+  const handleCreateRoomWithCustomCode = async () => {
+    try {
+      setIsCreatingRoom(true);
+      const requestedCode = roomCodeSchema.parse(customRoomCode);
+      await createRoomByCode(requestedCode);
+      await joinRoomByCode(requestedCode);
+      setRoomCode(requestedCode);
+      setCustomRoomCode("");
+      setIsUnlockOpen(false);
+      toast.success(`Private room created · code ${requestedCode}`);
+    } catch (error) {
+      const isDuplicateCode =
+        (error as { code?: string; message?: string })?.code === "23505" ||
+        (error as { message?: string })?.message?.toLowerCase().includes("chat_rooms_code_key") ||
+        false;
+
+      if (isDuplicateCode) {
+        toast.error("This room code is already taken. Try another code.");
+      } else {
+        toast.error(error instanceof Error ? error.message : "Could not create private room");
+      }
+    } finally {
+      setIsCreatingRoom(false);
+    }
+  };
+
+  const handleCreateNote = () => {
+    const title = newNoteTitle.trim();
+    const body = newNoteBody.trim();
+
+    if (!title && !body) {
+      toast.error("Add a title or note content first");
+      return;
+    }
+
+    const note: NoteItem = {
+      id: crypto.randomUUID(),
+      title: title || "Untitled note",
+      body: body || "No details added yet.",
+      meta: "Just now",
+    };
+
+    setNotes((prev) => [note, ...prev]);
+    setNewNoteTitle("");
+    setNewNoteBody("");
+    setIsCreateNoteOpen(false);
+    toast.success("Note created");
   };
 
   const handleSend = async () => {
@@ -961,6 +1045,7 @@ const Index = () => {
     setTypingStates([]);
     setDraft("");
     setRoomCode("");
+    setCustomRoomCode("");
     setIsUnlockOpen(true);
     lastNotifiedMessageRef.current = null;
   };
@@ -1178,10 +1263,45 @@ const Index = () => {
             <section className="notes-board rounded-2xl border border-border/70 p-3 md:p-4" aria-label="Notes board">
               <div className="mb-3 flex items-center justify-between gap-2 md:mb-4">
                 <p className="text-sm font-semibold text-foreground">Pinned</p>
-                <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
-                  {filteredNotes.length} notes
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
+                    {filteredNotes.length} notes
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="chat-action-btn rounded-full"
+                    onClick={() => setIsCreateNoteOpen((prev) => !prev)}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    New
+                  </Button>
+                </div>
               </div>
+              {isCreateNoteOpen && (
+                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/75 p-3 md:mb-4">
+                  <Input
+                    className="h-9 rounded-lg"
+                    placeholder="Note title"
+                    value={newNoteTitle}
+                    onChange={(event) => setNewNoteTitle(event.target.value)}
+                    maxLength={80}
+                  />
+                  <Textarea
+                    className="min-h-24 rounded-lg"
+                    placeholder="Write your note"
+                    value={newNoteBody}
+                    onChange={(event) => setNewNoteBody(event.target.value)}
+                    maxLength={500}
+                  />
+                  <div className="flex justify-end">
+                    <Button type="button" size="sm" className="rounded-lg" onClick={handleCreateNote}>
+                      Save note
+                    </Button>
+                  </div>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 {filteredNotes.length > 0 ? (
                   filteredNotes.map((note) => (
@@ -1226,7 +1346,7 @@ const Index = () => {
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
                       <LockKeyhole className="h-4 w-4" /> Access Private Space
                     </p>
-                    <CardDescription className="text-xs">Enter a secret room code or create a new one.</CardDescription>
+                    <CardDescription className="text-xs">Join with code, create with your own code, or generate a new one.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 pt-1">
                     <Input
@@ -1243,6 +1363,23 @@ const Index = () => {
                     >
                       {isBusy ? "Checking..." : "Unlock"}
                     </Button>
+                    <Separator className="my-1" />
+                    <Input
+                      className="h-10 rounded-xl"
+                      value={customRoomCode}
+                      onChange={(e) => setCustomRoomCode(e.target.value.toUpperCase())}
+                      placeholder="Choose custom code (e.g. BABY2026)"
+                      maxLength={16}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="chat-action-btn w-full rounded-xl"
+                      onClick={handleCreateRoomWithCustomCode}
+                      disabled={isBusy || isCreatingRoom}
+                    >
+                      {isCreatingRoom ? "Creating private room..." : "Create with custom code"}
+                    </Button>
                     <Button
                       type="button"
                       variant="outline"
@@ -1250,7 +1387,7 @@ const Index = () => {
                       onClick={handleCreatePrivateRoom}
                       disabled={isBusy || isCreatingRoom}
                     >
-                      {isCreatingRoom ? "Creating private room..." : "Create private room"}
+                      {isCreatingRoom ? "Creating private room..." : "Generate room code"}
                     </Button>
                   </CardContent>
                 </Card>
