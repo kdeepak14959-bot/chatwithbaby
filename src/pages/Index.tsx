@@ -959,6 +959,9 @@ const Index = () => {
     setMessages([]);
     setReads([]);
     setTypingStates([]);
+    setDraft("");
+    setRoomCode("");
+    setIsUnlockOpen(true);
     lastNotifiedMessageRef.current = null;
   };
 
