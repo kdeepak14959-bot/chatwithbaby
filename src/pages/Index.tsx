@@ -1621,7 +1621,7 @@ const Index = () => {
                       onClick={handleCreatePrivateRoom}
                       disabled={isBusy || isCreatingRoom}
                     >
-                      {isCreatingRoom ? "Creating private room..." : "Generate room code"}
+                      {isCreatingRoom ? "Creating private room..." : "Generate Space code"}
                     </Button>
                   </CardContent>
                 </Card>
