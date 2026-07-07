@@ -1578,7 +1578,7 @@ const Index = () => {
                 <Card className="notes-lock-card rounded-2xl border-border/70">
                   <CardHeader className="space-y-1.5 pb-2">
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <LockKeyhole className="h-4 w-4" /> Access Private Space
+                      <LockKeyhole className="h-4 w-4" /> Access Private Work
                     </p>
                     <CardDescription className="text-xs">Join with code, create with your own code, or generate a new one.</CardDescription>
                   </CardHeader>
