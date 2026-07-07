@@ -75,6 +75,7 @@ type NoteItem = {
   title: string;
   body: string;
   meta: string;
+  updatedAt?: string;
 };
 
 const THEME_OPTIONS: ThemeOption[] = [
@@ -138,6 +139,14 @@ const formatTime = (iso: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+const getUpdatedNoteMeta = (updatedAt = new Date().toISOString()) => {
+  const stamp = new Date(updatedAt).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `Updated ${stamp}`;
+};
 
 const generateSecretRoomCode = () => {
   const chars = Array.from({ length: ROOM_CODE_LENGTH }, () =>
@@ -258,6 +267,9 @@ const Index = () => {
   const [isCreateNoteOpen, setIsCreateNoteOpen] = useState(false);
   const [newNoteTitle, setNewNoteTitle] = useState("");
   const [newNoteBody, setNewNoteBody] = useState("");
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [activeNoteTitle, setActiveNoteTitle] = useState("");
+  const [activeNoteBody, setActiveNoteBody] = useState("");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -346,9 +358,32 @@ const Index = () => {
     );
   }, [notes, notesSearch]);
 
+  const activeNote = useMemo(() => notes.find((note) => note.id === activeNoteId) ?? null, [notes, activeNoteId]);
+
   useEffect(() => {
     localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
   }, [notes]);
+
+  useEffect(() => {
+    if (notes.length === 0) {
+      setActiveNoteId(null);
+      return;
+    }
+
+    if (!activeNoteId || !notes.some((note) => note.id === activeNoteId)) {
+      setActiveNoteId(notes[0].id);
+    }
+  }, [notes, activeNoteId]);
+
+  useEffect(() => {
+    if (!activeNote) {
+      setActiveNoteTitle("");
+      setActiveNoteBody("");
+      return;
+    }
+    setActiveNoteTitle(activeNote.title);
+    setActiveNoteBody(activeNote.body);
+  }, [activeNote]);
 
   useEffect(() => {
     setLocalTheme(normalizeTheme(currentRoom?.theme));
@@ -911,14 +946,54 @@ const Index = () => {
       id: crypto.randomUUID(),
       title: title || "Untitled note",
       body: body || "No details added yet.",
-      meta: "Just now",
+      updatedAt: new Date().toISOString(),
+      meta: getUpdatedNoteMeta(),
     };
 
     setNotes((prev) => [note, ...prev]);
+    setActiveNoteId(note.id);
     setNewNoteTitle("");
     setNewNoteBody("");
     setIsCreateNoteOpen(false);
     toast.success("Note created");
+  };
+
+  const handleOpenNote = (noteId: string) => {
+    setActiveNoteId(noteId);
+    setIsCreateNoteOpen(false);
+  };
+
+  const handleSaveActiveNote = () => {
+    if (!activeNote) return;
+
+    const nextTitle = activeNoteTitle.trim() || "Untitled note";
+    const nextBody = activeNoteBody.trim() || "No details added yet.";
+    const updatedAt = new Date().toISOString();
+
+    setNotes((prev) =>
+      prev.map((note) =>
+        note.id === activeNote.id
+          ? {
+              ...note,
+              title: nextTitle,
+              body: nextBody,
+              updatedAt,
+              meta: getUpdatedNoteMeta(updatedAt),
+            }
+          : note,
+      ),
+    );
+    toast.success("Note updated");
+  };
+
+  const handleDeleteNote = (noteId: string) => {
+    const noteToDelete = notes.find((note) => note.id === noteId);
+    setNotes((prev) => prev.filter((note) => note.id !== noteId));
+    if (activeNoteId === noteId) {
+      const fallback = notes.find((note) => note.id !== noteId)?.id ?? null;
+      setActiveNoteId(fallback);
+    }
+    toast.success(noteToDelete ? `Deleted \"${noteToDelete.title}\"` : "Note deleted");
   };
 
   const handleSend = async () => {
@@ -1302,16 +1377,81 @@ const Index = () => {
                   </div>
                 </div>
               )}
+
+              {activeNote && (
+                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/80 p-3 md:mb-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quick editor</p>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button type="button" size="sm" variant="ghost" className="chat-action-btn rounded-lg text-destructive">
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action removes the note from your workspace and cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDeleteNote(activeNote.id)}>Delete note</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+
+                  <Input
+                    className="h-9 rounded-lg"
+                    value={activeNoteTitle}
+                    onChange={(event) => setActiveNoteTitle(event.target.value)}
+                    placeholder="Rename note"
+                    maxLength={80}
+                  />
+                  <Textarea
+                    className="min-h-20 rounded-lg"
+                    value={activeNoteBody}
+                    onChange={(event) => setActiveNoteBody(event.target.value)}
+                    placeholder="Update note content"
+                    maxLength={500}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium text-muted-foreground">{activeNote.meta}</p>
+                    <Button type="button" size="sm" className="rounded-lg" onClick={handleSaveActiveNote}>
+                      Save changes
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-3 sm:grid-cols-2">
                 {filteredNotes.length > 0 ? (
                   filteredNotes.map((note) => (
-                    <article key={note.id} className="notes-note-card rounded-xl border border-border/70 p-3.5">
+                    <article
+                      key={note.id}
+                      className="notes-note-card rounded-xl border border-border/70 p-3.5"
+                      data-active={activeNoteId === note.id ? "true" : "false"}
+                    >
                       <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <FileText className="h-4 w-4" />
                       </div>
                       <h2 className="text-sm font-semibold text-foreground">{note.title}</h2>
                       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{note.body}</p>
-                      <p className="mt-3 text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={activeNoteId === note.id ? "default" : "secondary"}
+                          className="h-7 rounded-md px-2 text-[11px]"
+                          onClick={() => handleOpenNote(note.id)}
+                        >
+                          {activeNoteId === note.id ? "Opened" : "Open"}
+                        </Button>
+                      </div>
                     </article>
                   ))
                 ) : (
@@ -1337,6 +1477,34 @@ const Index = () => {
                     placeholder="Your nickname"
                     maxLength={32}
                   />
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-2xl border-border/70">
+                <CardHeader className="space-y-1.5 pb-2">
+                  <p className="text-sm font-semibold text-foreground">Quick switch</p>
+                  <CardDescription className="text-xs">Open any note instantly from this list.</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-1">
+                  <ScrollArea className="h-44 pr-2">
+                    <div className="space-y-1.5">
+                      {filteredNotes.map((note) => (
+                        <button
+                          key={note.id}
+                          type="button"
+                          onClick={() => handleOpenNote(note.id)}
+                          className={`w-full rounded-lg border px-2.5 py-2 text-left transition ${
+                            activeNoteId === note.id
+                              ? "border-primary/60 bg-primary/10 text-foreground"
+                              : "border-border/60 bg-card/70 text-muted-foreground hover:border-border hover:text-foreground"
+                          }`}
+                        >
+                          <p className="truncate text-xs font-semibold">{note.title}</p>
+                          <p className="mt-0.5 truncate text-[11px]">{note.meta}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </ScrollArea>
                 </CardContent>
               </Card>
 
