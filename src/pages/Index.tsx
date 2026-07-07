@@ -1359,7 +1359,7 @@ const Index = () => {
                 <NotebookText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-semibold leading-tight text-foreground">Chat With Baby Notes</h1>
+                <h1 className="truncate text-lg font-semibold leading-tight text-foreground">Note Karo</h1>
                 <p className="truncate text-xs text-muted-foreground">Your daily moments, ideas, and memory snippets</p>
               </div>
               <Button
