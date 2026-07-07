@@ -78,6 +78,13 @@ type NoteItem = {
   updatedAt?: string;
 };
 
+type NoteTemplate = {
+  id: string;
+  label: string;
+  title: string;
+  body: string;
+};
+
 const THEME_OPTIONS: ThemeOption[] = [
   { id: "classic", label: "Classic" },
   { id: "romantic", label: "Romantic" },
@@ -246,6 +253,33 @@ const NOTES_PREVIEW: NoteItem[] = [
   },
 ];
 
+const NOTE_TEMPLATES: NoteTemplate[] = [
+  {
+    id: "daily-log",
+    label: "Daily Log",
+    title: "Daily Log",
+    body: "Mood:\nHighlights:\nWins:\nTomorrow focus:",
+  },
+  {
+    id: "meeting-notes",
+    label: "Meeting Notes",
+    title: "Meeting Notes",
+    body: "Date:\nAttendees:\nAgenda:\nKey decisions:\nAction items:",
+  },
+  {
+    id: "idea-capture",
+    label: "Idea Capture",
+    title: "Idea",
+    body: "Problem:\nIdea:\nWhy it matters:\nNext step:",
+  },
+  {
+    id: "checklist",
+    label: "Checklist",
+    title: "Checklist",
+    body: "- [ ]\n- [ ]\n- [ ]",
+  },
+];
+
 const Index = () => {
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
@@ -265,6 +299,7 @@ const Index = () => {
     }
   });
   const [isCreateNoteOpen, setIsCreateNoteOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("blank");
   const [newNoteTitle, setNewNoteTitle] = useState("");
   const [newNoteBody, setNewNoteBody] = useState("");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
@@ -952,10 +987,25 @@ const Index = () => {
 
     setNotes((prev) => [note, ...prev]);
     setActiveNoteId(note.id);
+    setSelectedTemplateId("blank");
     setNewNoteTitle("");
     setNewNoteBody("");
     setIsCreateNoteOpen(false);
     toast.success("Note created");
+  };
+
+  const handleApplyTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    if (templateId === "blank") {
+      setNewNoteTitle("");
+      setNewNoteBody("");
+      return;
+    }
+
+    const template = NOTE_TEMPLATES.find((item) => item.id === templateId);
+    if (!template) return;
+    setNewNoteTitle(template.title);
+    setNewNoteBody(template.body);
   };
 
   const handleOpenNote = (noteId: string) => {
@@ -1356,6 +1406,22 @@ const Index = () => {
               </div>
               {isCreateNoteOpen && (
                 <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/75 p-3 md:mb-4">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Template</p>
+                    <select
+                      value={selectedTemplateId}
+                      onChange={(event) => handleApplyTemplate(event.target.value)}
+                      className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+                      aria-label="Note template"
+                    >
+                      <option value="blank">Blank note</option>
+                      {NOTE_TEMPLATES.map((template) => (
+                        <option key={template.id} value={template.id}>
+                          {template.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <Input
                     className="h-9 rounded-lg"
                     placeholder="Note title"
