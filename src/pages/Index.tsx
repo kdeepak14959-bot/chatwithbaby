@@ -1051,14 +1051,25 @@ const Index = () => {
 
     try {
       const content = messageSchema.parse(draft);
-      const res = await supabase.from("chat_messages").insert({
-        room_id: currentRoom.id,
-        member_id: currentMember.id,
-        sender_name: currentMember.nickname,
-        content,
-        message_type: "text",
-      });
+      const res = await supabase
+        .from("chat_messages")
+        .insert({
+          room_id: currentRoom.id,
+          member_id: currentMember.id,
+          sender_name: currentMember.nickname,
+          content,
+          message_type: "text",
+        })
+        .select("*")
+        .single();
       if (res.error) throw res.error;
+
+      if (res.data) {
+        setMessages((prev) => {
+          if (prev.some((message) => message.id === res.data.id)) return prev;
+          return [...prev, res.data].slice(-100);
+        });
+      }
 
       setDraft("");
       await setTyping(false);
