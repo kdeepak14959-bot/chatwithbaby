@@ -1369,7 +1369,7 @@ const Index = () => {
                 className="notes-lock-btn chat-action-btn rounded-full"
               >
                 <LockKeyhole className="h-4 w-4" />
-                Private Space
+                Work Space
               </Button>
             </div>
             <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-border/70 bg-card/85 px-3 py-2.5">
