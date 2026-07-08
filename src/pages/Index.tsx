@@ -1543,10 +1543,15 @@ const Index = () => {
             </div>
           </header>
 
-          <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section className="notes-board rounded-2xl border border-border/70 p-3 md:p-4" aria-label="Notes board">
-              <div className="mb-3 flex items-center justify-between gap-2 md:mb-4">
-                <p className="text-sm font-semibold text-foreground">Pinned</p>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <NotebookPen className="h-4 w-4" />
+                  </span>
+                  <p className="font-heading text-sm font-semibold text-foreground">Notes timeline</p>
+                </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
                     {filteredNotes.length} notes
@@ -1563,8 +1568,54 @@ const Index = () => {
                   </Button>
                 </div>
               </div>
+
+              <div className="mb-3 flex flex-wrap items-center gap-1.5 md:mb-4">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activeFilter === "all" ? "default" : "secondary"}
+                  className="h-7 rounded-full px-2.5 text-[11px]"
+                  onClick={() => setActiveFilter("all")}
+                >
+                  All
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activeFilter === "pinned" ? "default" : "secondary"}
+                  className="h-7 rounded-full px-2.5 text-[11px]"
+                  onClick={() => setActiveFilter("pinned")}
+                >
+                  Pinned
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activeFilter === "recent" ? "default" : "secondary"}
+                  className="h-7 rounded-full px-2.5 text-[11px]"
+                  onClick={() => setActiveFilter("recent")}
+                >
+                  Recent
+                </Button>
+                <div className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2 py-1">
+                  <ListFilter className="h-3.5 w-3.5 text-muted-foreground" />
+                  <select
+                    value={activeTag}
+                    onChange={(event) => setActiveTag(event.target.value)}
+                    className="h-6 rounded-md border-0 bg-transparent pr-1 text-[11px] text-foreground"
+                    aria-label="Filter by tag"
+                  >
+                    {noteTags.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {tag === "all" ? "All tags" : tag}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               {isCreateNoteOpen && (
-                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/75 p-3 md:mb-4">
+                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/80 p-3 md:mb-4">
                   <div className="space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Template</p>
                     <select
@@ -1604,29 +1655,61 @@ const Index = () => {
               )}
 
               {activeNote && (
-                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/80 p-3 md:mb-4">
+                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/85 p-3 md:mb-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quick editor</p>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button type="button" size="sm" variant="ghost" className="chat-action-btn rounded-lg text-destructive">
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete this note?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action removes the note from your workspace and cannot be undone.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleDeleteNote(activeNote.id)}>Delete note</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Rich editor</p>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 rounded-md"
+                        onClick={() => applyFormatToActiveNote("heading")}
+                        aria-label="Add heading"
+                      >
+                        <Heading1 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 rounded-md"
+                        onClick={() => applyFormatToActiveNote("bold")}
+                        aria-label="Bold"
+                      >
+                        <Bold className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 rounded-md"
+                        onClick={() => applyFormatToActiveNote("italic")}
+                        aria-label="Italic"
+                      >
+                        <Italic className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 rounded-md"
+                        onClick={() => applyFormatToActiveNote("highlight")}
+                        aria-label="Highlight"
+                      >
+                        <Highlighter className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7 rounded-md"
+                        onClick={() => applyFormatToActiveNote("todo")}
+                        aria-label="Checklist"
+                      >
+                        <ListTodo className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
 
                   <Input
@@ -1637,22 +1720,32 @@ const Index = () => {
                     maxLength={80}
                   />
                   <Textarea
-                    className="min-h-20 rounded-lg"
+                    ref={noteEditorRef}
+                    className="min-h-24 rounded-lg font-body"
                     value={activeNoteBody}
                     onChange={(event) => setActiveNoteBody(event.target.value)}
-                    placeholder="Update note content"
-                    maxLength={500}
+                    placeholder="Write with markdown-like formatting"
+                    maxLength={1500}
                   />
+                  <div className="rounded-lg border border-border/70 bg-background/75 p-2.5">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
+                    <div className="space-y-1">{renderRichText(activeNoteBody)}</div>
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-medium text-muted-foreground">{activeNote.meta}</p>
-                    <Button type="button" size="sm" className="rounded-lg" onClick={handleSaveActiveNote}>
-                      Save changes
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button type="button" size="sm" variant="secondary" className="rounded-lg" onClick={() => handleTogglePin(activeNote.id)}>
+                        {activeNote.pinned ? "Unpin" : "Pin"}
+                      </Button>
+                      <Button type="button" size="sm" className="rounded-lg" onClick={handleSaveActiveNote}>
+                        Save changes
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2.5">
                 {filteredNotes.length > 0 ? (
                   filteredNotes.map((note) => (
                     <article
@@ -1660,27 +1753,66 @@ const Index = () => {
                       className="notes-note-card rounded-xl border border-border/70 p-3.5"
                       data-active={activeNoteId === note.id ? "true" : "false"}
                     >
-                      <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <h2 className="text-sm font-semibold text-foreground">{note.title}</h2>
-                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{note.body}</p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <FileText className="h-4 w-4" />
+                        </div>
                         <Button
                           type="button"
                           size="sm"
-                          variant={activeNoteId === note.id ? "default" : "secondary"}
+                          variant="ghost"
                           className="h-7 rounded-md px-2 text-[11px]"
-                          onClick={() => handleOpenNote(note.id)}
+                          onClick={() => handleTogglePin(note.id)}
                         >
-                          {activeNoteId === note.id ? "Opened" : "Open"}
+                          {note.pinned ? "Pinned" : "Pin"}
                         </Button>
+                      </div>
+                      <h2 className="font-heading text-sm font-semibold text-foreground">{note.title}</h2>
+                      <div className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{renderRichText(note.body)}</div>
+                      <div className="mt-2 flex flex-wrap items-center gap-1">
+                        {note.tags.map((tag) => (
+                          <Badge key={`${note.id}-${tag}`} variant="secondary" className="rounded-full px-2 py-0.5 text-[10px]">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={activeNoteId === note.id ? "default" : "secondary"}
+                            className="h-7 rounded-md px-2 text-[11px]"
+                            onClick={() => handleOpenNote(note.id)}
+                          >
+                            {activeNoteId === note.id ? "Opened" : "Open"}
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button type="button" size="sm" variant="ghost" className="h-7 rounded-md px-2 text-[11px] text-destructive">
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action removes the note from your workspace and cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteNote(note.id)}>Delete note</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
                       </div>
                     </article>
                   ))
                 ) : (
-                  <div className="col-span-full rounded-xl border border-dashed border-border/70 bg-card/70 p-5 text-center text-sm text-muted-foreground">
+                  <div className="rounded-xl border border-dashed border-border/70 bg-card/70 p-5 text-center text-sm text-muted-foreground">
                     No matching notes found.
                   </div>
                 )}
@@ -1707,8 +1839,8 @@ const Index = () => {
 
               <Card className="rounded-2xl border-border/70">
                 <CardHeader className="space-y-1.5 pb-2">
-                  <p className="text-sm font-semibold text-foreground">Quick switch</p>
-                  <CardDescription className="text-xs">Open any note instantly from this list.</CardDescription>
+                  <p className="font-heading text-sm font-semibold text-foreground">Recent timeline</p>
+                  <CardDescription className="text-xs">Open any note instantly from this feed.</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-1">
                   <ScrollArea className="h-44 pr-2">
