@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
@@ -25,12 +25,19 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Bell,
+  Bold,
   Check,
   FileText,
+  Heading1,
+  Highlighter,
   ImagePlus,
+  Italic,
+  ListFilter,
+  ListTodo,
   LogOut,
   LockKeyhole,
   Mic,
+  NotebookPen,
   NotebookText,
   Palette,
   Plus,
@@ -76,6 +83,8 @@ type NoteItem = {
   body: string;
   meta: string;
   updatedAt?: string;
+  tags: string[];
+  pinned: boolean;
 };
 
 type NoteTemplate = {
@@ -232,26 +241,95 @@ const NOTES_PREVIEW: NoteItem[] = [
     title: "Morning Check-in",
     body: "Milk, smile tracker, nap window at 11:30, story time after lunch.",
     meta: "Pinned • Today",
+    tags: ["Daily"],
+    pinned: true,
   },
   {
     id: "n2",
     title: "Favorite Words",
     body: "Mumma, ball, moon, wow. Add voice clips for pronunciation moments.",
     meta: "Updated 1h ago",
+    tags: ["Memory"],
+    pinned: false,
   },
   {
     id: "n3",
     title: "Play Ideas",
     body: "Cloud blocks, color cards, bedtime puppet routine, clap-count game.",
     meta: "Shared list",
+    tags: ["Ideas"],
+    pinned: false,
   },
   {
     id: "n4",
     title: "Cute Moments",
     body: "Tiny laugh at bubbles and sleepy wink before nap. Save as memory.",
     meta: "Journal",
+    tags: ["Journal"],
+    pinned: false,
   },
 ];
+
+const applyInlineFormat = (
+  value: string,
+  selectionStart: number,
+  selectionEnd: number,
+  wrapperLeft: string,
+  wrapperRight: string,
+) => {
+  const before = value.slice(0, selectionStart);
+  const selected = value.slice(selectionStart, selectionEnd) || "text";
+  const after = value.slice(selectionEnd);
+  const next = `${before}${wrapperLeft}${selected}${wrapperRight}${after}`;
+  const start = selectionStart + wrapperLeft.length;
+  const end = start + selected.length;
+  return { next, start, end };
+};
+
+const applyLinePrefix = (value: string, selectionStart: number, prefix: string) => {
+  const lineStart = value.lastIndexOf("\n", Math.max(0, selectionStart - 1)) + 1;
+  const before = value.slice(0, lineStart);
+  const line = value.slice(lineStart);
+  const next = `${before}${prefix}${line}`;
+  const cursor = selectionStart + prefix.length;
+  return { next, start: cursor, end: cursor };
+};
+
+const renderRichText = (body: string): ReactNode => {
+  const lines = body.split("\n");
+  return lines.map((line, index) => {
+    if (!line.trim()) {
+      return <p key={`blank-${index}`} className="h-3" aria-hidden="true" />;
+    }
+
+    if (line.startsWith("# ")) {
+      return (
+        <h3 key={`h-${index}`} className="text-sm font-semibold text-foreground">
+          {line.replace(/^#\s*/, "")}
+        </h3>
+      );
+    }
+
+    const checklist = line.match(/^- \[( |x)\] (.*)$/i);
+    if (checklist) {
+      return (
+        <p key={`todo-${index}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded border border-border">
+            {checklist[1].toLowerCase() === "x" ? "✓" : ""}
+          </span>
+          <span>{checklist[2]}</span>
+        </p>
+      );
+    }
+
+    const chunks = line
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/_(.*?)_/g, "<em>$1</em>")
+      .replace(/==(.*?)==/g, '<mark class="rounded px-1 bg-accent text-accent-foreground">$1</mark>');
+
+    return <p key={`p-${index}`} className="text-xs leading-relaxed text-muted-foreground" dangerouslySetInnerHTML={{ __html: chunks }} />;
+  });
+};
 
 const NOTE_TEMPLATES: NoteTemplate[] = [
   {
@@ -293,7 +371,13 @@ const Index = () => {
       if (!raw) return NOTES_PREVIEW;
       const parsed = JSON.parse(raw) as NoteItem[];
       if (!Array.isArray(parsed)) return NOTES_PREVIEW;
-      return parsed.filter((item) => item && typeof item.id === "string");
+      return parsed
+        .filter((item) => item && typeof item.id === "string")
+        .map((item) => ({
+          ...item,
+          tags: Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : ["General"],
+          pinned: typeof item.pinned === "boolean" ? item.pinned : false,
+        }));
     } catch {
       return NOTES_PREVIEW;
     }
@@ -305,6 +389,8 @@ const Index = () => {
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [activeNoteTitle, setActiveNoteTitle] = useState("");
   const [activeNoteBody, setActiveNoteBody] = useState("");
+  const [activeFilter, setActiveFilter] = useState<"all" | "pinned" | "recent">("all");
+  const [activeTag, setActiveTag] = useState<string>("all");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -350,6 +436,7 @@ const Index = () => {
   const typingTimeoutRef = useRef<number | null>(null);
   const lastNotifiedMessageRef = useRef<string | null>(null);
   const messageInputRef = useRef<HTMLInputElement | null>(null);
+  const noteEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const messagesScrollAreaRef = useRef<HTMLDivElement | null>(null);
   const messageNodeRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -384,14 +471,34 @@ const Index = () => {
   const offlineCount = Math.max(members.length - onlineCount, 0);
   const filteredNotes = useMemo(() => {
     const keyword = notesSearch.trim().toLowerCase();
-    if (!keyword) return notes;
-    return notes.filter(
-      (note) =>
-        note.title.toLowerCase().includes(keyword) ||
-        note.body.toLowerCase().includes(keyword) ||
-        note.meta.toLowerCase().includes(keyword),
-    );
-  }, [notes, notesSearch]);
+    const withSearch = !keyword
+      ? notes
+      : notes.filter(
+          (note) =>
+            note.title.toLowerCase().includes(keyword) ||
+            note.body.toLowerCase().includes(keyword) ||
+            note.meta.toLowerCase().includes(keyword) ||
+            note.tags.some((tag) => tag.toLowerCase().includes(keyword)),
+        );
+
+    const withFilter =
+      activeFilter === "all"
+        ? withSearch
+        : activeFilter === "pinned"
+          ? withSearch.filter((note) => note.pinned)
+          : withSearch
+              .slice()
+              .sort((a, b) => new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime())
+              .slice(0, 8);
+
+    if (activeTag === "all") return withFilter;
+    return withFilter.filter((note) => note.tags.includes(activeTag));
+  }, [notes, notesSearch, activeFilter, activeTag]);
+
+  const noteTags = useMemo(
+    () => ["all", ...Array.from(new Set(notes.flatMap((note) => note.tags))).sort((a, b) => a.localeCompare(b))],
+    [notes],
+  );
 
   const activeNote = useMemo(() => notes.find((note) => note.id === activeNoteId) ?? null, [notes, activeNoteId]);
 
@@ -983,6 +1090,8 @@ const Index = () => {
       body: body || "No details added yet.",
       updatedAt: new Date().toISOString(),
       meta: getUpdatedNoteMeta(),
+      tags: selectedTemplateId === "meeting-notes" ? ["Meetings"] : selectedTemplateId === "checklist" ? ["Tasks"] : ["General"],
+      pinned: false,
     };
 
     setNotes((prev) => [note, ...prev]);
@@ -1044,6 +1153,45 @@ const Index = () => {
       setActiveNoteId(fallback);
     }
     toast.success(noteToDelete ? `Deleted \"${noteToDelete.title}\"` : "Note deleted");
+  };
+
+  const handleTogglePin = (noteId: string) => {
+    setNotes((prev) =>
+      prev.map((note) =>
+        note.id === noteId
+          ? {
+              ...note,
+              pinned: !note.pinned,
+              meta: !note.pinned ? "Pinned • " + getUpdatedNoteMeta(note.updatedAt).replace("Updated ", "") : getUpdatedNoteMeta(note.updatedAt),
+            }
+          : note,
+      ),
+    );
+  };
+
+  const applyFormatToActiveNote = (action: "bold" | "italic" | "highlight" | "heading" | "todo") => {
+    const editor = noteEditorRef.current;
+    if (!editor) return;
+
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    const value = activeNoteBody;
+    const update =
+      action === "bold"
+        ? applyInlineFormat(value, start, end, "**", "**")
+        : action === "italic"
+          ? applyInlineFormat(value, start, end, "_", "_")
+          : action === "highlight"
+            ? applyInlineFormat(value, start, end, "==", "==")
+            : action === "heading"
+              ? applyLinePrefix(value, start, "# ")
+              : applyLinePrefix(value, start, "- [ ] ");
+
+    setActiveNoteBody(update.next);
+    window.requestAnimationFrame(() => {
+      editor.focus();
+      editor.setSelectionRange(update.start, update.end);
+    });
   };
 
   const handleSend = async () => {
