@@ -755,7 +755,7 @@ const Index = () => {
   const loadRoomData = async (roomId: string) => {
     const [membersRes, messagesRes, readsRes, typingRes] = await Promise.all([
       supabase.from("room_members").select("*").eq("room_id", roomId).order("joined_at", { ascending: true }),
-      supabase.from("chat_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(100),
+      supabase.from("chat_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
       supabase.from("message_reads").select("*").eq("room_id", roomId),
       supabase.from("typing_states").select("*").eq("room_id", roomId),
     ]);
@@ -765,7 +765,7 @@ const Index = () => {
     }
 
     setMembers(membersRes.data ?? []);
-    setMessages(messagesRes.data ?? []);
+    setMessages((messagesRes.data ?? []).reverse());
     setReads(readsRes.data ?? []);
     setTypingStates(typingRes.data ?? []);
   };
