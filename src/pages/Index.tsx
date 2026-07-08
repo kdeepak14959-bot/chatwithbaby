@@ -1137,7 +1137,7 @@ const Index = () => {
               title: nextTitle,
               body: nextBody,
               updatedAt,
-              meta: getUpdatedNoteMeta(updatedAt),
+              meta: note.pinned ? `Pinned • ${getUpdatedNoteMeta(updatedAt).replace("Updated ", "")}` : getUpdatedNoteMeta(updatedAt),
             }
           : note,
       ),
