@@ -154,15 +154,21 @@ All colors MUST be HSL.
   }
 
   .notes-shell {
-    --chat-bg: 35 33% 97%;
-    --chat-bg-soft: 38 38% 94%;
-    --chat-bg-accent: 48 42% 91%;
-    --chat-surface: 44 38% 99%;
-    --chat-surface-border: 36 19% 83%;
-    --chat-text: 215 21% 18%;
-    --chat-muted: 216 10% 44%;
-    --chat-shadow-soft: 30 24% 16% / 0.12;
-    --chat-shadow-elevated: 26 26% 12% / 0.16;
+    --chat-bg: 220 20% 97%;
+    --chat-bg-soft: 217 20% 92%;
+    --chat-bg-accent: 217 14% 72%;
+    --chat-surface: 0 0% 100%;
+    --chat-surface-border: 215 16% 80%;
+    --chat-text: 222 22% 24%;
+    --chat-muted: 215 11% 42%;
+    --chat-shadow-soft: 220 20% 18% / 0.12;
+    --chat-shadow-elevated: 222 23% 16% / 0.16;
+    --chat-own-bubble: 217 18% 35%;
+    --chat-own-bubble-2: 215 14% 48%;
+    --chat-own-foreground: 210 40% 98%;
+    --primary: var(--chat-own-bubble);
+    --primary-foreground: var(--chat-own-foreground);
+    font-family: "Work Sans", sans-serif;
     background:
       radial-gradient(circle at 10% 12%, hsl(var(--chat-bg-soft) / 0.86) 0%, transparent 36%),
       radial-gradient(circle at 85% 14%, hsl(var(--chat-bg-accent) / 0.7) 0%, transparent 33%),
