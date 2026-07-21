@@ -1511,111 +1511,157 @@ const Index = () => {
   if (!inRoom) {
     return (
       <main className="notes-shell chat-shell min-h-screen bg-background text-foreground">
-        <section className="container mx-auto flex min-h-screen max-w-6xl flex-col gap-5 px-4 py-6 md:gap-6 md:px-6 md:py-8">
-          <header className="notes-appbar rounded-2xl border border-border/70 px-4 py-3 md:px-5 md:py-3.5">
-            <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
+        <section className="container mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-3 py-4 md:px-5 md:py-6">
+          <header className="notes-appbar rounded-[20px] border border-border/80 px-3.5 py-3 md:px-5 md:py-4">
+            <div className="flex flex-wrap items-center gap-2.5 md:gap-3.5">
               <span className="notes-brand inline-flex h-10 w-10 items-center justify-center rounded-xl" aria-hidden="true">
                 <NotebookText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-semibold leading-tight text-foreground">Note Karo</h1>
-                <p className="truncate text-xs text-muted-foreground">Your daily moments, ideas, and memory snippets</p>
+                <h1 className="truncate font-heading text-lg font-bold leading-tight text-foreground md:text-xl">Note Karo</h1>
+                <p className="truncate text-xs text-muted-foreground md:text-sm">Professional notes workspace with private room access</p>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setIsUnlockOpen((prev) => !prev)}
-                className="notes-lock-btn chat-action-btn rounded-full"
-              >
-                <LockKeyhole className="h-4 w-4" />
-                Work Space
-              </Button>
-            </div>
-            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-border/70 bg-card/85 px-3 py-2.5">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <Input
-                value={notesSearch}
-                onChange={(event) => setNotesSearch(event.target.value)}
-                className="h-auto border-0 bg-transparent px-0 py-0 text-sm focus-visible:ring-0"
-                placeholder="Search notes"
-                aria-label="Search notes"
-              />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="chat-action-btn rounded-full px-3"
+                  onClick={() => setIsCreateNoteOpen((prev) => !prev)}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  New note
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsUnlockOpen((prev) => !prev)}
+                  className="notes-lock-btn chat-action-btn rounded-full px-3"
+                >
+                  <LockKeyhole className="h-4 w-4" />
+                  Work Space
+                </Button>
+              </div>
             </div>
           </header>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <section className="notes-board rounded-2xl border border-border/70 p-3 md:p-4" aria-label="Notes board">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <NotebookPen className="h-4 w-4" />
-                  </span>
-                  <p className="font-heading text-sm font-semibold text-foreground">Notes timeline</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
-                    {filteredNotes.length} notes
-                  </Badge>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="chat-action-btn rounded-full"
-                    onClick={() => setIsCreateNoteOpen((prev) => !prev)}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    New
-                  </Button>
-                </div>
-              </div>
+          <div className="notes-workspace grid min-h-0 flex-1 gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_24rem]">
+            <aside className="notes-sidebar-card rounded-[18px] border border-border/80 p-3 md:p-3.5">
+              <div className="space-y-3">
+                <Card className="notes-profile-card border-border/70 shadow-none">
+                  <CardHeader className="space-y-1 pb-2">
+                    <p className="text-sm font-semibold text-foreground">Workspace profile</p>
+                    <CardDescription className="text-xs">Display name for private spaces</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Input
+                      className="h-10 rounded-xl"
+                      id="name"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Your nickname"
+                      maxLength={32}
+                    />
+                  </CardContent>
+                </Card>
 
-              <div className="mb-3 flex flex-wrap items-center gap-1.5 md:mb-4">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={activeFilter === "all" ? "default" : "secondary"}
-                  className="h-7 rounded-full px-2.5 text-[11px]"
-                  onClick={() => setActiveFilter("all")}
-                >
-                  All
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={activeFilter === "pinned" ? "default" : "secondary"}
-                  className="h-7 rounded-full px-2.5 text-[11px]"
-                  onClick={() => setActiveFilter("pinned")}
-                >
-                  Pinned
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={activeFilter === "recent" ? "default" : "secondary"}
-                  className="h-7 rounded-full px-2.5 text-[11px]"
-                  onClick={() => setActiveFilter("recent")}
-                >
-                  Recent
-                </Button>
-                <div className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2 py-1">
-                  <ListFilter className="h-3.5 w-3.5 text-muted-foreground" />
-                  <select
-                    value={activeTag}
-                    onChange={(event) => setActiveTag(event.target.value)}
-                    className="h-6 rounded-md border-0 bg-transparent pr-1 text-[11px] text-foreground"
-                    aria-label="Filter by tag"
-                  >
-                    {noteTags.map((tag) => (
-                      <option key={tag} value={tag}>
-                        {tag === "all" ? "All tags" : tag}
-                      </option>
-                    ))}
-                  </select>
+                <div className="notes-panel rounded-2xl border border-border/70 p-2.5">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Filters</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeFilter === "all" ? "default" : "secondary"}
+                      className="h-7 rounded-full px-2.5 text-[11px]"
+                      onClick={() => setActiveFilter("all")}
+                    >
+                      All
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeFilter === "pinned" ? "default" : "secondary"}
+                      className="h-7 rounded-full px-2.5 text-[11px]"
+                      onClick={() => setActiveFilter("pinned")}
+                    >
+                      Pinned
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeFilter === "recent" ? "default" : "secondary"}
+                      className="h-7 rounded-full px-2.5 text-[11px]"
+                      onClick={() => setActiveFilter("recent")}
+                    >
+                      Recent
+                    </Button>
+                  </div>
+                  <div className="mt-2 inline-flex w-full items-center gap-1.5 rounded-lg border border-border/70 bg-card/80 px-2 py-1.5">
+                    <ListFilter className="h-3.5 w-3.5 text-muted-foreground" />
+                    <select
+                      value={activeTag}
+                      onChange={(event) => setActiveTag(event.target.value)}
+                      className="h-6 w-full rounded-md border-0 bg-transparent pr-1 text-[11px] text-foreground"
+                      aria-label="Filter by tag"
+                    >
+                      {noteTags.map((tag) => (
+                        <option key={tag} value={tag}>
+                          {tag === "all" ? "All tags" : tag}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+
+                <Card className="notes-panel border-border/70 shadow-none">
+                  <CardHeader className="space-y-1 pb-2">
+                    <p className="font-heading text-sm font-semibold text-foreground">Quick switch</p>
+                    <CardDescription className="text-xs">Jump to any note instantly</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <ScrollArea className="h-44 pr-2">
+                      <div className="space-y-1.5">
+                        {filteredNotes.map((note) => (
+                          <button
+                            key={note.id}
+                            type="button"
+                            onClick={() => handleOpenNote(note.id)}
+                            className={`w-full rounded-lg border px-2.5 py-2 text-left transition ${
+                              activeNoteId === note.id
+                                ? "border-primary/60 bg-primary/10 text-foreground"
+                                : "border-border/60 bg-card/70 text-muted-foreground hover:border-border hover:text-foreground"
+                            }`}
+                          >
+                            <p className="truncate text-xs font-semibold">{note.title}</p>
+                            <p className="mt-0.5 truncate text-[11px]">{note.meta}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </CardContent>
+                </Card>
+              </div>
+            </aside>
+
+            <section className="notes-board rounded-[18px] border border-border/80 p-3 md:p-4" aria-label="Notes list">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/70 bg-card/85 px-3 py-2">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={notesSearch}
+                    onChange={(event) => setNotesSearch(event.target.value)}
+                    className="h-auto border-0 bg-transparent px-0 py-0 text-sm focus-visible:ring-0"
+                    placeholder="Search notes"
+                    aria-label="Search notes"
+                  />
+                </div>
+                <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
+                  {filteredNotes.length} notes
+                </Badge>
               </div>
 
               {isCreateNoteOpen && (
-                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/80 p-3 md:mb-4">
+                <div className="notes-panel mb-3 space-y-2 rounded-xl border border-border/70 p-3 md:mb-4">
                   <div className="space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Template</p>
                     <select
@@ -1654,11 +1700,101 @@ const Index = () => {
                 </div>
               )}
 
-              {activeNote && (
-                <div className="mb-3 space-y-2 rounded-xl border border-border/70 bg-card/85 p-3 md:mb-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Rich editor</p>
-                    <div className="flex items-center gap-1">
+              <ScrollArea className="h-[56vh] pr-1 md:h-[64vh]">
+                <div className="space-y-2.5 pr-1">
+                  {filteredNotes.length > 0 ? (
+                    filteredNotes.map((note) => (
+                      <article
+                        key={note.id}
+                        className="notes-note-card rounded-xl border border-border/70 p-3"
+                        data-active={activeNoteId === note.id ? "true" : "false"}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="mb-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <FileText className="h-3.5 w-3.5" />
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 rounded-md px-2 text-[11px]"
+                            onClick={() => handleTogglePin(note.id)}
+                          >
+                            {note.pinned ? "Pinned" : "Pin"}
+                          </Button>
+                        </div>
+                        <h2 className="font-heading text-sm font-semibold text-foreground">{note.title}</h2>
+                        <div className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{renderRichText(note.body)}</div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1">
+                          {note.tags.map((tag) => (
+                            <Badge key={`${note.id}-${tag}`} variant="secondary" className="rounded-full px-2 py-0.5 text-[10px]">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <p className="text-[11px] font-medium text-muted-foreground">{note.meta}</p>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={activeNoteId === note.id ? "default" : "secondary"}
+                              className="h-7 rounded-md px-2 text-[11px]"
+                              onClick={() => handleOpenNote(note.id)}
+                            >
+                              {activeNoteId === note.id ? "Opened" : "Open"}
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button type="button" size="sm" variant="ghost" className="h-7 rounded-md px-2 text-[11px] text-destructive">
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This action removes the note from your workspace and cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDeleteNote(note.id)}>Delete note</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </div>
+                      </article>
+                    ))
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-border/70 bg-card/70 p-5 text-center text-sm text-muted-foreground">
+                      No matching notes found.
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </section>
+
+            <aside className="space-y-3">
+              <section className="notes-editor-panel rounded-[18px] border border-border/80 p-3 md:p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <NotebookPen className="h-4 w-4" />
+                    </span>
+                    <p className="font-heading text-sm font-semibold text-foreground">Rich editor</p>
+                  </div>
+                  {activeNote && (
+                    <Button type="button" size="sm" variant="secondary" className="rounded-lg" onClick={() => handleTogglePin(activeNote.id)}>
+                      {activeNote.pinned ? "Unpin" : "Pin"}
+                    </Button>
+                  )}
+                </div>
+
+                {activeNote ? (
+                  <div className="space-y-2.5">
+                    <div className="notes-editor-toolbar flex items-center gap-1 rounded-xl border border-border/70 bg-card/80 p-1.5">
                       <Button
                         type="button"
                         size="icon"
@@ -1710,163 +1846,42 @@ const Index = () => {
                         <ListTodo className="h-3.5 w-3.5" />
                       </Button>
                     </div>
-                  </div>
 
-                  <Input
-                    className="h-9 rounded-lg"
-                    value={activeNoteTitle}
-                    onChange={(event) => setActiveNoteTitle(event.target.value)}
-                    placeholder="Rename note"
-                    maxLength={80}
-                  />
-                  <Textarea
-                    ref={noteEditorRef}
-                    className="min-h-24 rounded-lg font-body"
-                    value={activeNoteBody}
-                    onChange={(event) => setActiveNoteBody(event.target.value)}
-                    placeholder="Write with markdown-like formatting"
-                    maxLength={1500}
-                  />
-                  <div className="rounded-lg border border-border/70 bg-background/75 p-2.5">
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
-                    <div className="space-y-1">{renderRichText(activeNoteBody)}</div>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-muted-foreground">{activeNote.meta}</p>
-                    <div className="flex items-center gap-2">
-                      <Button type="button" size="sm" variant="secondary" className="rounded-lg" onClick={() => handleTogglePin(activeNote.id)}>
-                        {activeNote.pinned ? "Unpin" : "Pin"}
-                      </Button>
+                    <Input
+                      className="h-10 rounded-lg"
+                      value={activeNoteTitle}
+                      onChange={(event) => setActiveNoteTitle(event.target.value)}
+                      placeholder="Rename note"
+                      maxLength={80}
+                    />
+                    <Textarea
+                      ref={noteEditorRef}
+                      className="min-h-40 rounded-lg font-body"
+                      value={activeNoteBody}
+                      onChange={(event) => setActiveNoteBody(event.target.value)}
+                      placeholder="Write with markdown-like formatting"
+                      maxLength={1500}
+                    />
+                    <div className="rounded-lg border border-border/70 bg-background/75 p-2.5">
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
+                      <div className="space-y-1">{renderRichText(activeNoteBody)}</div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-muted-foreground">{activeNote.meta}</p>
                       <Button type="button" size="sm" className="rounded-lg" onClick={handleSaveActiveNote}>
                         Save changes
                       </Button>
                     </div>
                   </div>
-                </div>
-              )}
-
-              <div className="space-y-2.5">
-                {filteredNotes.length > 0 ? (
-                  filteredNotes.map((note) => (
-                    <article
-                      key={note.id}
-                      className="notes-note-card rounded-xl border border-border/70 p-3.5"
-                      data-active={activeNoteId === note.id ? "true" : "false"}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                          <FileText className="h-4 w-4" />
-                        </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 rounded-md px-2 text-[11px]"
-                          onClick={() => handleTogglePin(note.id)}
-                        >
-                          {note.pinned ? "Pinned" : "Pin"}
-                        </Button>
-                      </div>
-                      <h2 className="font-heading text-sm font-semibold text-foreground">{note.title}</h2>
-                      <div className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{renderRichText(note.body)}</div>
-                      <div className="mt-2 flex flex-wrap items-center gap-1">
-                        {note.tags.map((tag) => (
-                          <Badge key={`${note.id}-${tag}`} variant="secondary" className="rounded-full px-2 py-0.5 text-[10px]">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-medium text-muted-foreground">{note.meta}</p>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={activeNoteId === note.id ? "default" : "secondary"}
-                            className="h-7 rounded-md px-2 text-[11px]"
-                            onClick={() => handleOpenNote(note.id)}
-                          >
-                            {activeNoteId === note.id ? "Opened" : "Open"}
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button type="button" size="sm" variant="ghost" className="h-7 rounded-md px-2 text-[11px] text-destructive">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete this note?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This action removes the note from your workspace and cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteNote(note.id)}>Delete note</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </div>
-                    </article>
-                  ))
                 ) : (
-                  <div className="rounded-xl border border-dashed border-border/70 bg-card/70 p-5 text-center text-sm text-muted-foreground">
-                    No matching notes found.
+                  <div className="rounded-xl border border-dashed border-border/70 bg-card/70 px-4 py-7 text-center text-sm text-muted-foreground">
+                    Open any note from the list to start editing.
                   </div>
                 )}
-              </div>
-            </section>
-
-            <aside className="space-y-3">
-              <Card className="notes-profile-card rounded-2xl border-border/70">
-                <CardHeader className="space-y-1.5 pb-2">
-                  <p className="text-sm font-semibold text-foreground">Workspace Profile</p>
-                  <CardDescription className="text-xs">Set your display name for shared spaces.</CardDescription>
-                </CardHeader>
-                <CardContent className="pt-1">
-                  <Input
-                    className="h-10 rounded-xl"
-                    id="name"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Your nickname"
-                    maxLength={32}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-2xl border-border/70">
-                <CardHeader className="space-y-1.5 pb-2">
-                  <p className="font-heading text-sm font-semibold text-foreground">Recent timeline</p>
-                  <CardDescription className="text-xs">Open any note instantly from this feed.</CardDescription>
-                </CardHeader>
-                <CardContent className="pt-1">
-                  <ScrollArea className="h-44 pr-2">
-                    <div className="space-y-1.5">
-                      {filteredNotes.map((note) => (
-                        <button
-                          key={note.id}
-                          type="button"
-                          onClick={() => handleOpenNote(note.id)}
-                          className={`w-full rounded-lg border px-2.5 py-2 text-left transition ${
-                            activeNoteId === note.id
-                              ? "border-primary/60 bg-primary/10 text-foreground"
-                              : "border-border/60 bg-card/70 text-muted-foreground hover:border-border hover:text-foreground"
-                          }`}
-                        >
-                          <p className="truncate text-xs font-semibold">{note.title}</p>
-                          <p className="mt-0.5 truncate text-[11px]">{note.meta}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </CardContent>
-              </Card>
+              </section>
 
               {isUnlockOpen && (
-                <Card className="notes-lock-card rounded-2xl border-border/70">
+                <Card className="notes-lock-card rounded-[18px] border-border/70">
                   <CardHeader className="space-y-1.5 pb-2">
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
                       <LockKeyhole className="h-4 w-4" /> Access Workspace
@@ -1935,7 +1950,7 @@ const Index = () => {
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-2 border px-2.5 py-2.5 md:p-3.5">
           <div className="space-y-0.5">
             <h1 className="chat-topbar-title text-[15px] font-semibold leading-tight md:text-[18px]">Room {currentRoom.code}</h1>
-            <p className="chat-topbar-subtitle text-[11px] font-medium md:text-[13px]">Instagram-style private chat</p>
+            <p className="chat-topbar-subtitle text-[11px] font-medium md:text-[13px]">Private workspace conversation</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">

@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ["Work Sans", "sans-serif"],
-        heading: ["JetBrains Mono", "monospace"],
+        body: ["IBM Plex Sans", "sans-serif"],
+        heading: ["Libre Baskerville", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",

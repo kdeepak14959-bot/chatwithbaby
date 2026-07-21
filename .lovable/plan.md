@@ -1,35 +1,44 @@
-## Plan
+## Redesign Plan: Premium Notes + Workspace UI (Core logic unchanged)
 
-1. **Reframe the default experience as a premium Notes app**
-   - Replace the current not-in-room landing surface with a notes-first layout (toolbar, search/actions, notes grid/list, high-end spacing/typography).
-   - Remove obvious chat-first wording from initial UI so the product reads like Notes on first open.
+1. **Preserve all existing behavior and states first**
+   - Keep the current functional flows exactly as-is: hidden workspace access, room join/create (generated + custom code), leave-room reset, real-time messaging, typing/read status, media/voice, notes CRUD/templates, and theme customization persistence.
+   - Limit this work to presentation, layout composition, spacing hierarchy, and interaction polish only.
 
-2. **Add a hidden private access path**
-   - Add a subtle locked/private entry point (for example: a lock action in the toolbar or a protected note card) that opens a room-code prompt.
-   - Keep this entry discreet so users don’t immediately recognize a private chat feature.
+2. **Rebuild the default Notes experience into a professional sidebar workspace**
+   - Convert the Notes view into **Sidebar + Notes List + Editor** structure (your chosen layout), while keeping current note actions wired to existing handlers.
+   - Add a premium app shell with tighter information architecture:
+     - Left: workspace/sidebar navigation + quick actions
+     - Middle: searchable note list with filters and fast switching
+     - Right: focused editor/preview pane
+   - Ensure the hidden workspace unlock entry remains subtle and non-obvious from first glance.
 
-3. **Gate chat strictly behind valid secret room code**
-   - Reuse existing room code validation/join flow.
-   - Show chat UI only after successful validation.
-   - On invalid code, stay in Notes mode with clear error feedback and no chat reveal.
+3. **Apply your selected visual system globally (Navy Trust + Libre/IBM Plex)**
+   - Implement a consistent design token pass using semantic variables/classes (no hardcoded color utilities):
+     - Palette basis: `#0f1b3d`, `#1e3a5f`, `#3b6fa0`, `#e8edf3`
+     - Typography: **Libre Baskerville** for headings, **IBM Plex Sans** for body UI text
+   - Refine radius, spacing, shadows, and elevation to achieve a clean enterprise-premium look across cards, inputs, panels, and controls.
 
-4. **Implement clean mode transitions**
-   - Define explicit states:
-     - **Notes mode** (default)
-     - **Unlock prompt** (code entry)
-     - **Chat mode** (after valid code)
-   - Ensure leaving room returns to Notes mode and hides chat again.
+4. **Upgrade chat surfaces to match the new premium system**
+   - Keep chat functionality unchanged, but restyle the in-room UI to match the same design language:
+     - cleaner top bar hierarchy
+     - more disciplined bubble sizing/spacing
+     - polished composer and action controls
+     - consistent visual rhythm between notes and chat modes
+   - Maintain current keyboard stability/read-visibility behavior while updating only visual presentation.
 
-5. **Preserve existing chat behavior and themes**
-   - Keep all current in-room chat functionality intact (presence, messages, media, theme switching, theme customization).
-   - Limit changes to entry UX, visibility flow, and styling for the default Notes surface.
+5. **Motion and micro-interaction polish**
+   - Add subtle, professional transitions for panel changes, hover/focus states, and note/chat item appearance.
+   - Keep animation restrained and fast for a modern, productivity-first feel.
 
-6. **Validation pass**
-   - Confirm first impression looks like a premium notes app.
-   - Confirm no direct chat access without valid code.
-   - Confirm unlock flow reliably transitions to chat and back.
+6. **Responsive pass and validation**
+   - Ensure the redesigned shell remains efficient on mobile (collapsed/compact sidebar behavior and touch-friendly controls).
+   - Validate that no core workflows regress:
+     - join/create/leave room
+     - load recent messages + real-time send/receive
+     - notes create/open/rename/delete/save/template
+     - theme customization save/reuse
 
 ## Technical details
-- **Primary files:** `src/pages/Index.tsx`, `src/index.css`
-- **No database migration needed:** existing room code and join logic can be reused.
-- **Scope:** frontend UX/state and styling only; backend logic remains unchanged.
+- **Primary files:** `src/pages/Index.tsx`, `src/index.css`, `tailwind.config.ts` (font family mapping if needed).
+- **No backend/database changes required:** this is a UI/UX refactor only.
+- **Implementation style:** semantic tokens + existing component primitives, preserving current state/data logic.
