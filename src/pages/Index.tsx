@@ -1950,7 +1950,7 @@ const Index = () => {
         <header className="chat-topbar flex flex-wrap items-center justify-between gap-2 border px-2.5 py-2.5 md:p-3.5">
           <div className="space-y-0.5">
             <h1 className="chat-topbar-title text-[15px] font-semibold leading-tight md:text-[18px]">Room {currentRoom.code}</h1>
-            <p className="chat-topbar-subtitle text-[11px] font-medium md:text-[13px]">Instagram-style private chat</p>
+            <p className="chat-topbar-subtitle text-[11px] font-medium md:text-[13px]">Private workspace conversation</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5">
