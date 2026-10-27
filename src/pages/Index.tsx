@@ -22,6 +22,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { isValidWorkspacePin, WORKSPACE_PIN_KEY, WORKSPACE_PIN_LENGTH } from "@/lib/workspace-pin";
 import { toast } from "sonner";
 import {
   Bell,
@@ -363,6 +365,13 @@ const Index = () => {
   const [roomCode, setRoomCode] = useState("");
   const [customRoomCode, setCustomRoomCode] = useState("");
   const [isUnlockOpen, setIsUnlockOpen] = useState(false);
+  const [isWorkspacePinOpen, setIsWorkspacePinOpen] = useState(false);
+  const [workspacePin, setWorkspacePin] = useState("");
+  const [workspacePinConfirmation, setWorkspacePinConfirmation] = useState("");
+  const [hasWorkspacePin, setHasWorkspacePin] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return Boolean(localStorage.getItem(WORKSPACE_PIN_KEY));
+  });
   const [notesSearch, setNotesSearch] = useState("");
   const [notes, setNotes] = useState<NoteItem[]>(() => {
     if (typeof window === "undefined") return NOTES_PREVIEW;
@@ -942,6 +951,40 @@ const Index = () => {
     setEditorAccentColor(existing?.accentColor ?? DEFAULT_THEME_ACCENTS[activeTheme]);
     setEditorBubbleStyle(existing?.bubbleStyle ?? "instagram");
     setIsThemeEditorOpen(true);
+  };
+
+  const openWorkspaceAccess = () => {
+    setWorkspacePin("");
+    setWorkspacePinConfirmation("");
+    setIsWorkspacePinOpen(true);
+  };
+
+  const handleWorkspacePin = () => {
+    if (!hasWorkspacePin) {
+      if (!isValidWorkspacePin(workspacePin)) {
+        toast.error("Choose a 4-digit PIN");
+        return;
+      }
+      if (workspacePin !== workspacePinConfirmation) {
+        toast.error("PINs do not match");
+        return;
+      }
+      localStorage.setItem(WORKSPACE_PIN_KEY, workspacePin);
+      setHasWorkspacePin(true);
+      setIsWorkspacePinOpen(false);
+      setIsUnlockOpen(true);
+      toast.success("Workspace PIN created");
+      return;
+    }
+
+    if (workspacePin !== localStorage.getItem(WORKSPACE_PIN_KEY)) {
+      toast.error("Incorrect PIN");
+      setWorkspacePin("");
+      return;
+    }
+
+    setIsWorkspacePinOpen(false);
+    setIsUnlockOpen(true);
   };
 
   const joinRoomByCode = async (codeInput: string) => {
@@ -1535,7 +1578,7 @@ const Index = () => {
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setIsUnlockOpen((prev) => !prev)}
+                  onClick={openWorkspaceAccess}
                   className="notes-lock-btn chat-action-btn rounded-full px-3"
                 >
                   <LockKeyhole className="h-4 w-4" />
@@ -1880,7 +1923,51 @@ const Index = () => {
                 )}
               </section>
 
-              {isUnlockOpen && (
+              {isWorkspacePinOpen && (
+                <Card className="notes-lock-card rounded-[18px] border-border/70">
+                  <CardHeader className="space-y-1.5 pb-2">
+                    <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <LockKeyhole className="h-4 w-4" /> {hasWorkspacePin ? "Enter workspace PIN" : "Create workspace PIN"}
+                    </p>
+                    <CardDescription className="text-xs">
+                      {hasWorkspacePin ? "Enter your 4-digit PIN before accessing a private chat space." : "Set a 4-digit PIN for private chat access on this device."}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-1">
+                    <div className="flex justify-center">
+                      <InputOTP maxLength={WORKSPACE_PIN_LENGTH} value={workspacePin} onChange={setWorkspacePin} inputMode="numeric" pattern="[0-9]*">
+                        <InputOTPGroup>
+                          {Array.from({ length: WORKSPACE_PIN_LENGTH }, (_, index) => (
+                            <InputOTPSlot key={index} index={index} className="notes-pin-slot" />
+                          ))}
+                        </InputOTPGroup>
+                      </InputOTP>
+                    </div>
+                    {!hasWorkspacePin && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground">Confirm PIN</p>
+                        <div className="flex justify-center">
+                          <InputOTP maxLength={WORKSPACE_PIN_LENGTH} value={workspacePinConfirmation} onChange={setWorkspacePinConfirmation} inputMode="numeric" pattern="[0-9]*">
+                            <InputOTPGroup>
+                              {Array.from({ length: WORKSPACE_PIN_LENGTH }, (_, index) => (
+                                <InputOTPSlot key={index} index={index} className="notes-pin-slot" />
+                              ))}
+                            </InputOTPGroup>
+                          </InputOTP>
+                        </div>
+                      </div>
+                    )}
+                    <Button type="button" className="notes-unlock-btn chat-action-btn w-full rounded-xl" onClick={handleWorkspacePin}>
+                      {hasWorkspacePin ? "Continue" : "Save PIN & continue"}
+                    </Button>
+                    <Button type="button" variant="ghost" className="w-full rounded-xl" onClick={() => setIsWorkspacePinOpen(false)}>
+                      Cancel
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {isUnlockOpen && !isWorkspacePinOpen && (
                 <Card className="notes-lock-card rounded-[18px] border-border/70">
                   <CardHeader className="space-y-1.5 pb-2">
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
