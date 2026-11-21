@@ -266,8 +266,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_chat_media: {
+        Args: { _object_name: string; _participant_token: string }
+        Returns: boolean
+      }
       delete_expired_chat_messages: { Args: never; Returns: number }
       delete_inactive_rooms: { Args: never; Returns: number }
+      get_room_by_code: {
+        Args: { _code: string; _participant_token: string }
+        Returns: {
+          code: string
+          created_at: string
+          created_by_name: string
+          id: string
+          last_active_at: string
+          max_participants: number
+          theme: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "chat_rooms"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      is_room_member: {
+        Args: { _participant_token: string; _room_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

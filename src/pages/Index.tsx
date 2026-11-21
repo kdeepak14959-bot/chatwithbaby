@@ -991,7 +991,9 @@ const Index = () => {
     const code = roomCodeSchema.parse(codeInput);
     const nickname = nameSchema.parse(displayName);
 
-    const roomRes = await supabase.from("chat_rooms").select("*").eq("code", code).maybeSingle();
+    const roomRes = await supabase
+      .rpc("get_room_by_code", { _code: code, _participant_token: participantToken })
+      .maybeSingle();
     if (roomRes.error) throw roomRes.error;
     if (!roomRes.data) throw new Error("Room not found");
 
