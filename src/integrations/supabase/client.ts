@@ -5,8 +5,6 @@ import { brokeredPreviewStorage } from './previewAuthStorage';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const PARTICIPANT_TOKEN_KEY = 'private-chat-participant-token';
-
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
@@ -15,12 +13,5 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: brokeredPreviewStorage(),
     persistSession: true,
     autoRefreshToken: true,
-  },
-  global: {
-    headers: {
-      get 'x-participant-token'() {
-        return typeof window === 'undefined' ? '' : localStorage.getItem(PARTICIPANT_TOKEN_KEY) ?? '';
-      },
-    },
   },
 });

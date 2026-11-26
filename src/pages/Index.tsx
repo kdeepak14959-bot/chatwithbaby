@@ -635,7 +635,7 @@ const Index = () => {
       return;
     }
 
-    await supabase
+    await secureClient
       .from("chat_rooms")
       .update({ last_active_at: new Date().toISOString() })
       .eq("id", currentRoom.id);
