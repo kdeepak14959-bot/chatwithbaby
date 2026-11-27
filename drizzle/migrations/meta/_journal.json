@@ -8,6 +8,20 @@
       "when": 1795284647939,
       "tag": "0000_secure_private_chat_access",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795798453226,
+      "tag": "0001_restore_secure_room_join",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795798577036,
+      "tag": "0002_restore_code_based_chat_policies",
+      "breakpoints": true
     }
   ]
 }

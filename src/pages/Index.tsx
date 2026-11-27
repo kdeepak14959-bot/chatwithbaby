@@ -635,7 +635,7 @@ const Index = () => {
       return;
     }
 
-    await secureClient
+    await supabase
       .from("chat_rooms")
       .update({ last_active_at: new Date().toISOString() })
       .eq("id", currentRoom.id);
@@ -991,9 +991,7 @@ const Index = () => {
     const code = roomCodeSchema.parse(codeInput);
     const nickname = nameSchema.parse(displayName);
 
-    const roomRes = await supabase
-      .rpc("get_room_by_code", { _code: code, _participant_token: participantToken })
-      .maybeSingle();
+    const roomRes = await supabase.from("chat_rooms").select("*").eq("code", code).maybeSingle();
     if (roomRes.error) throw roomRes.error;
     if (!roomRes.data) throw new Error("Room not found");
 
