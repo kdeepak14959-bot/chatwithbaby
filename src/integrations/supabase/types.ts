@@ -21,17 +21,18 @@ export type Database = {
           id: string
           member_id: string | null
           message_type: string
-          metadata: Json
+          metadata: NonNullable<Json>
           room_id: string
           sender_name: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
           id?: string
           member_id?: string | null
           message_type?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           room_id: string
           sender_name: string
         }
@@ -41,7 +42,7 @@ export type Database = {
           id?: string
           member_id?: string | null
           message_type?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           room_id?: string
           sender_name?: string
         }
@@ -72,6 +73,7 @@ export type Database = {
           max_participants: number
           theme: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -101,6 +103,7 @@ export type Database = {
           message_id: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -149,6 +152,7 @@ export type Database = {
           read_at: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           member_id: string
@@ -197,6 +201,7 @@ export type Database = {
           participant_token: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_online?: boolean
@@ -232,6 +237,7 @@ export type Database = {
           room_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           is_typing?: boolean
           member_id: string
@@ -270,8 +276,14 @@ export type Database = {
         Args: { _object_name: string; _participant_token: string }
         Returns: boolean
       }
-      delete_expired_chat_messages: { Args: never; Returns: number }
-      delete_inactive_rooms: { Args: never; Returns: number }
+      delete_expired_chat_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      delete_inactive_rooms: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_room_by_code: {
         Args: { _code: string; _participant_token: string }
         Returns: {
