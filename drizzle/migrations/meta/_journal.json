@@ -36,6 +36,13 @@
       "when": 1796231627722,
       "tag": "0004_remove_public_helper_execution",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796318074820,
+      "tag": "0005_harden_room_limits_and_media_deletion",
+      "breakpoints": true
     }
   ]
 }
