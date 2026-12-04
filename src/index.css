@@ -176,6 +176,9 @@ All colors MUST be HSL.
   }
 
   .notes-appbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
     background: linear-gradient(120deg, hsl(var(--chat-surface) / 0.96), hsl(var(--chat-bg-soft) / 0.9));
     backdrop-filter: blur(12px);
     box-shadow:
@@ -201,6 +204,7 @@ All colors MUST be HSL.
 
   .notes-workspace {
     align-items: start;
+    grid-template-columns: 15rem minmax(0, 1fr) minmax(20rem, 24rem);
   }
 
   .notes-sidebar-card {
@@ -227,12 +231,63 @@ All colors MUST be HSL.
     box-shadow: 0 10px 22px -20px hsl(var(--chat-shadow-elevated));
   }
 
+  .notes-editor-panel textarea {
+    min-height: 15rem;
+    resize: vertical;
+    background-color: hsl(var(--chat-surface) / 0.82);
+    line-height: 1.65;
+  }
+
+  .notes-editor-panel textarea:focus-visible {
+    box-shadow: 0 0 0 2px hsl(var(--primary) / 0.24);
+  }
+
   .notes-note-card {
     background-color: hsl(var(--chat-surface) / 0.96);
     box-shadow:
       0 12px 22px -22px hsl(var(--chat-shadow-elevated)),
       0 1px 0 hsl(var(--chat-bg) / 0.9) inset;
     transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .notes-grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .notes-grid-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .notes-grid-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes-grid-list .notes-note-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: start;
+  }
+
+  .notes-grid-list .notes-note-card > :first-child {
+    grid-row: span 4;
+  }
+
+  .notes-grid-list .notes-note-card > :nth-child(3),
+  .notes-grid-list .notes-note-card > :nth-child(4) {
+    grid-column: 2;
+  }
+
+  .notes-grid-list .notes-note-card > :last-child {
+    grid-column: 3;
+    grid-row: 1 / span 4;
+    align-self: center;
+  }
+
+  .notes-view-toggle {
+    background-color: hsl(var(--chat-surface) / 0.7);
+    box-shadow: 0 8px 18px -16px hsl(var(--chat-shadow-soft));
   }
 
   .notes-note-card:hover {
@@ -739,9 +794,80 @@ All colors MUST be HSL.
     transition: border-radius 220ms ease, padding 180ms ease;
   }
 
-  @media (max-width: 1024px) {
+  @media (max-width: 1180px) {
     .notes-workspace {
-      grid-template-columns: 1fr;
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+
+    .notes-workspace > aside:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .notes-editor-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.8fr);
+      column-gap: 1rem;
+      align-items: start;
+    }
+
+    .notes-editor-panel > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .notes-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-workspace > aside:last-child {
+      grid-column: auto;
+    }
+
+    .notes-sidebar-card {
+      padding: 0.65rem;
+    }
+
+    .notes-sidebar-card > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.65rem;
+    }
+
+    .notes-sidebar-card > div > :last-child {
+      grid-column: 1 / -1;
+    }
+
+    .notes-editor-panel {
+      display: block;
+    }
+
+    .notes-grid-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-list-scroll {
+      height: auto;
+      max-height: 32rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .notes-appbar {
+      border-left-width: 0;
+      border-right-width: 0;
+    }
+
+    .notes-sidebar-card > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-sidebar-card > div > :last-child {
+      grid-column: auto;
+    }
+
+    .notes-grid-list .notes-note-card {
+      display: block;
     }
   }
 

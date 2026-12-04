@@ -34,7 +34,9 @@ import {
   Highlighter,
   ImagePlus,
   Italic,
+  LayoutGrid,
   ListFilter,
+  List,
   ListTodo,
   LogOut,
   LockKeyhole,
@@ -400,6 +402,7 @@ const Index = () => {
   const [activeNoteBody, setActiveNoteBody] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "pinned" | "recent">("all");
   const [activeTag, setActiveTag] = useState<string>("all");
+  const [notesView, setNotesView] = useState<"grid" | "list">("grid");
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -1554,8 +1557,8 @@ const Index = () => {
   if (!inRoom) {
     return (
       <main className="notes-shell chat-shell min-h-screen bg-background text-foreground">
-        <section className="container mx-auto flex min-h-screen max-w-7xl flex-col gap-4 px-3 py-4 md:px-5 md:py-6">
-          <header className="notes-appbar rounded-[20px] border border-border/80 px-3.5 py-3 md:px-5 md:py-4">
+        <section className="container mx-auto flex min-h-screen max-w-7xl flex-col gap-3 px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0">
+          <header className="notes-appbar sticky top-0 z-[1000] rounded-b-[20px] border border-border/80 px-3.5 py-3 md:px-5 md:py-3.5">
             <div className="flex flex-wrap items-center gap-2.5 md:gap-3.5">
               <span className="notes-brand inline-flex h-10 w-10 items-center justify-center rounded-xl" aria-hidden="true">
                 <NotebookText className="h-5 w-5" />
@@ -1573,7 +1576,7 @@ const Index = () => {
                   onClick={() => setIsCreateNoteOpen((prev) => !prev)}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  New note
+                  New Note
                 </Button>
                 <Button
                   type="button"
@@ -1588,7 +1591,7 @@ const Index = () => {
             </div>
           </header>
 
-          <div className="notes-workspace grid min-h-0 flex-1 gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_24rem]">
+          <div className="notes-workspace grid min-h-0 flex-1 gap-3">
             <aside className="notes-sidebar-card rounded-[18px] border border-border/80 p-3 md:p-3.5">
               <div className="space-y-3">
                 <Card className="notes-profile-card border-border/70 shadow-none">
@@ -1698,9 +1701,35 @@ const Index = () => {
                     aria-label="Search notes"
                   />
                 </div>
-                <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-[11px]">
-                  {filteredNotes.length} notes
-                </Badge>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="hidden rounded-full px-2.5 py-1 text-[11px] sm:inline-flex">
+                    {filteredNotes.length} notes
+                  </Badge>
+                  <div className="notes-view-toggle inline-flex items-center rounded-lg border border-border/70 p-0.5" aria-label="Notes view">
+                    <Button
+                      type="button"
+                      variant={notesView === "grid" ? "secondary" : "ghost"}
+                      size="icon"
+                      className="h-7 w-7 rounded-md"
+                      onClick={() => setNotesView("grid")}
+                      aria-label="Grid view"
+                      aria-pressed={notesView === "grid"}
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={notesView === "list" ? "secondary" : "ghost"}
+                      size="icon"
+                      className="h-7 w-7 rounded-md"
+                      onClick={() => setNotesView("list")}
+                      aria-label="List view"
+                      aria-pressed={notesView === "list"}
+                    >
+                      <List className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               {isCreateNoteOpen && (
@@ -1743,8 +1772,8 @@ const Index = () => {
                 </div>
               )}
 
-              <ScrollArea className="h-[56vh] pr-1 md:h-[64vh]">
-                <div className="space-y-2.5 pr-1">
+              <ScrollArea className="notes-list-scroll h-[54vh] pr-1 md:h-[calc(100vh-12rem)]">
+                <div className={`notes-grid notes-grid-${notesView} pr-1`}>
                   {filteredNotes.length > 0 ? (
                     filteredNotes.map((note) => (
                       <article
