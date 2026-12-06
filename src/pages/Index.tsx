@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { getSavedAppearance, APPEARANCE_STORAGE_KEY, type Appearance } from "@/lib/appearance";
 import { isValidWorkspacePin, WORKSPACE_PIN_KEY, WORKSPACE_PIN_LENGTH } from "@/lib/workspace-pin";
 import { toast } from "sonner";
 import {
@@ -41,6 +42,7 @@ import {
   LogOut,
   LockKeyhole,
   Mic,
+  Moon,
   NotebookPen,
   NotebookText,
   Palette,
@@ -49,6 +51,7 @@ import {
   Send,
   Settings2,
   Square,
+  Sun,
   Trash2,
   Users,
 } from "lucide-react";
@@ -403,6 +406,10 @@ const Index = () => {
   const [activeFilter, setActiveFilter] = useState<"all" | "pinned" | "recent">("all");
   const [activeTag, setActiveTag] = useState<string>("all");
   const [notesView, setNotesView] = useState<"grid" | "list">("grid");
+  const [appearance, setAppearance] = useState<Appearance>(() => {
+    if (typeof window === "undefined") return "light";
+    return getSavedAppearance(localStorage.getItem(APPEARANCE_STORAGE_KEY));
+  });
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -517,6 +524,11 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
   }, [notes]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", appearance === "dark");
+    localStorage.setItem(APPEARANCE_STORAGE_KEY, appearance);
+  }, [appearance]);
 
   useEffect(() => {
     if (notes.length === 0) {
@@ -1570,6 +1582,17 @@ const Index = () => {
               <div className="flex shrink-0 items-center gap-2">
                 <Button
                   type="button"
+                  size="icon"
+                  variant="secondary"
+                  onClick={() => setAppearance((current) => (current === "dark" ? "light" : "dark"))}
+                  className="notes-appearance-toggle chat-action-btn h-9 w-9 rounded-full"
+                  aria-label={appearance === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                  aria-pressed={appearance === "dark"}
+                >
+                  {appearance === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </Button>
+                <Button
+                  type="button"
                   size="sm"
                   variant="secondary"
                   className="chat-action-btn hidden rounded-full px-3 sm:inline-flex"
@@ -2100,6 +2123,18 @@ const Index = () => {
                   <Users className="h-3 w-3 md:h-3.5 md:w-3.5" /> {onlineCount}/5 online
               </span>
             </div>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              onClick={() => setAppearance((current) => (current === "dark" ? "light" : "dark"))}
+              className="chat-settings-trigger h-9 w-9 rounded-full bg-card/85 text-foreground hover:bg-card md:h-10 md:w-10"
+              aria-label={appearance === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={appearance === "dark"}
+            >
+              {appearance === "dark" ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+            </Button>
 
             <Popover>
               <PopoverTrigger asChild>

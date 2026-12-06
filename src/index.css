@@ -175,6 +175,47 @@ All colors MUST be HSL.
       hsl(var(--chat-bg));
   }
 
+  .dark .notes-shell {
+    --chat-bg: 220 30% 9%;
+    --chat-bg-soft: 219 27% 14%;
+    --chat-bg-accent: 218 31% 18%;
+    --chat-surface: 220 28% 13%;
+    --chat-surface-border: 218 19% 29%;
+    --chat-text: 214 34% 94%;
+    --chat-muted: 216 16% 70%;
+    --chat-shadow-soft: 220 55% 2% / 0.36;
+    --chat-shadow-elevated: 220 60% 2% / 0.64;
+    --chat-own-bubble: 211 68% 58%;
+    --chat-own-bubble-2: 216 65% 48%;
+    --chat-own-foreground: 210 40% 98%;
+  }
+
+  .dark .chat-shell {
+    --chat-bg: 220 30% 9%;
+    --chat-bg-soft: 219 27% 14%;
+    --chat-bg-accent: 218 31% 18%;
+    --chat-surface: 220 28% 13%;
+    --chat-surface-border: 218 19% 29%;
+    --chat-canvas: 220 31% 8%;
+    --chat-text: 214 34% 94%;
+    --chat-muted: 216 16% 70%;
+    --chat-own-bubble: 211 68% 58%;
+    --chat-own-bubble-2: 216 65% 48%;
+    --chat-own-foreground: 210 40% 98%;
+    --chat-peer-bubble: 219 20% 19%;
+    --chat-peer-foreground: 214 34% 94%;
+    --chat-glass: 220 28% 13% / 0.82;
+    --chat-glass-strong: 220 28% 13% / 0.94;
+    --chat-header-start: 218 33% 21%;
+    --chat-header-end: 216 34% 16%;
+    --chat-header-text: 214 34% 94%;
+    --chat-header-subtext: 216 16% 70%;
+    --chat-online-dot: 145 63% 47%;
+    --chat-online-text: 145 48% 68%;
+    --chat-shadow-soft: 220 55% 2% / 0.36;
+    --chat-shadow-elevated: 220 60% 2% / 0.64;
+  }
+
   .notes-appbar {
     position: sticky;
     top: 0;
@@ -204,6 +245,16 @@ All colors MUST be HSL.
 
   .notes-floating-new {
     box-shadow: 0 14px 28px -14px hsl(var(--chat-shadow-elevated));
+  }
+
+  .notes-appearance-toggle {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.82);
+    background-color: hsl(var(--chat-surface) / 0.92);
+    color: hsl(var(--chat-text));
+  }
+
+  .notes-appearance-toggle:hover {
+    background-color: hsl(var(--chat-bg-soft) / 0.82);
   }
 
   .notes-workspace {
