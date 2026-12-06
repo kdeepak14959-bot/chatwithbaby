@@ -202,6 +202,10 @@ All colors MUST be HSL.
     background-color: hsl(var(--chat-bg-soft) / 0.72);
   }
 
+  .notes-floating-new {
+    box-shadow: 0 14px 28px -14px hsl(var(--chat-shadow-elevated));
+  }
+
   .notes-workspace {
     align-items: start;
     grid-template-columns: 15rem minmax(0, 1fr) minmax(20rem, 24rem);

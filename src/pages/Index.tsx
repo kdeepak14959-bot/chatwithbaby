@@ -1558,21 +1558,21 @@ const Index = () => {
     return (
       <main className="notes-shell chat-shell min-h-screen bg-background text-foreground">
         <section className="container mx-auto flex min-h-screen max-w-7xl flex-col gap-3 px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0">
-          <header className="notes-appbar sticky top-0 z-[1000] rounded-b-[20px] border border-border/80 px-3.5 py-3 md:px-5 md:py-3.5">
-            <div className="flex flex-wrap items-center gap-2.5 md:gap-3.5">
-              <span className="notes-brand inline-flex h-10 w-10 items-center justify-center rounded-xl" aria-hidden="true">
-                <NotebookText className="h-5 w-5" />
+          <header className="notes-appbar sticky top-0 z-[1000] rounded-b-[20px] border border-border/80 px-3 py-2.5 md:px-5 md:py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
+              <span className="notes-brand inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:h-10 md:w-10" aria-hidden="true">
+                <NotebookText className="h-4.5 w-4.5 md:h-5 md:w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate font-heading text-lg font-bold leading-tight text-foreground md:text-xl">Note Karo</h1>
-                <p className="truncate text-xs text-muted-foreground md:text-sm">Professional notes workspace with private room access</p>
+                <h1 className="truncate font-heading text-base font-bold leading-tight text-foreground sm:text-lg md:text-xl">Note Karo</h1>
+                <p className="hidden truncate text-xs text-muted-foreground sm:block md:text-sm">Professional notes workspace with private room access</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
-                  className="chat-action-btn rounded-full px-3"
+                  className="chat-action-btn hidden rounded-full px-3 sm:inline-flex"
                   onClick={() => setIsCreateNoteOpen((prev) => !prev)}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -1580,16 +1580,28 @@ const Index = () => {
                 </Button>
                 <Button
                   type="button"
+                  size="sm"
                   variant="secondary"
                   onClick={openWorkspaceAccess}
-                  className="notes-lock-btn chat-action-btn rounded-full px-3"
+                  className="notes-lock-btn chat-action-btn rounded-full px-2.5 sm:px-3"
+                  aria-label="Open Work Space"
                 >
                   <LockKeyhole className="h-4 w-4" />
-                  Work Space
+                  <span className="hidden sm:inline">Work Space</span>
                 </Button>
               </div>
             </div>
           </header>
+
+          <Button
+            type="button"
+            size="icon"
+            onClick={() => setIsCreateNoteOpen((prev) => !prev)}
+            className="notes-floating-new fixed bottom-5 right-4 z-[1001] rounded-full sm:hidden"
+            aria-label="Create new note"
+          >
+            <Plus className="h-5 w-5" />
+          </Button>
 
           <div className="notes-workspace grid min-h-0 flex-1 gap-3">
             <aside className="notes-sidebar-card rounded-[18px] border border-border/80 p-3 md:p-3.5">
