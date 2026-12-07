@@ -191,6 +191,39 @@ export type Database = {
           },
         ]
       }
+      room_games: {
+        Row: {
+          game_type: string
+          room_id: string
+          state: NonNullable<Json>
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          game_type: string
+          room_id: string
+          state?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          game_type?: string
+          room_id?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_games_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_members: {
         Row: {
           id: string
@@ -302,9 +335,51 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_room_game: {
+        Args: {
+          _game_type: string
+          _participant_token: string
+          _room_id: string
+        }
+        Returns: {
+          game_type: string
+          room_id: string
+          state: NonNullable<Json>
+          updated_at: string
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "room_games"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       is_room_member: {
         Args: { _participant_token: string; _room_id: string }
         Returns: boolean
+      }
+      save_room_game: {
+        Args: {
+          _expected_version: number
+          _game_type: string
+          _participant_token: string
+          _room_id: string
+          _state: Json
+        }
+        Returns: {
+          game_type: string
+          room_id: string
+          state: NonNullable<Json>
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "room_games"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
