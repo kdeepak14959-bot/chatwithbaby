@@ -1282,4 +1282,154 @@ All colors MUST be HSL.
   .chat-theme-secret .chat-settings-theme-option-idle:hover {
     background-color: hsl(var(--chat-surface) / 0.92);
   }
+
+  .room-game-dialog {
+    color: hsl(var(--chat-text));
+    border-color: hsl(var(--chat-surface-border));
+    border-radius: 1.25rem;
+    background: hsl(var(--chat-surface));
+    box-shadow: 0 24px 72px hsl(var(--chat-shadow-elevated));
+  }
+
+  .room-game-header {
+    background: linear-gradient(135deg, hsl(var(--chat-header-start) / 0.3), hsl(var(--chat-header-end) / 0.2));
+  }
+
+  .room-game-tab {
+    border: 1px solid hsl(var(--chat-surface-border));
+    background: hsl(var(--chat-glass));
+    color: hsl(var(--chat-text));
+  }
+
+  .room-game-tab-active {
+    border-color: hsl(var(--chat-own-bubble) / 0.55);
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble) / 0.16), hsl(var(--chat-header-end) / 0.18));
+    box-shadow: 0 8px 18px -15px hsl(var(--chat-shadow-elevated));
+  }
+
+  .room-game-empty,
+  .room-game-score,
+  .room-game-result {
+    border: 1px solid hsl(var(--chat-surface-border) / 0.88);
+    background: hsl(var(--chat-glass));
+  }
+
+  .room-game-player {
+    border: 1px solid hsl(var(--chat-surface-border));
+    background: hsl(var(--chat-glass-strong));
+  }
+
+  .room-game-avatar {
+    display: inline-flex;
+    width: 2rem;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: linear-gradient(130deg, hsl(var(--chat-own-bubble)), hsl(var(--chat-header-end)));
+    color: hsl(var(--chat-own-foreground));
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .room-game-select option {
+    color: hsl(var(--chat-text));
+    background: hsl(var(--chat-surface));
+  }
+
+  .room-game-score-active,
+  .room-game-turn {
+    border: 1px solid hsl(var(--chat-own-bubble) / 0.42);
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble) / 0.12), hsl(var(--chat-header-end) / 0.14));
+  }
+
+  .room-game-marker {
+    color: hsl(var(--chat-own-bubble));
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+
+  .room-game-square {
+    border: 1px solid hsl(var(--chat-surface-border));
+    background: hsl(var(--chat-glass-strong));
+    color: hsl(var(--chat-own-bubble));
+    box-shadow: 0 8px 18px -15px hsl(var(--chat-shadow-elevated));
+    opacity: 1;
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .room-game-square:not(:disabled):hover {
+    transform: translateY(-2px);
+    border-color: hsl(var(--chat-own-bubble) / 0.65);
+    box-shadow: 0 12px 22px -16px hsl(var(--chat-shadow-elevated));
+  }
+
+  .room-game-square:disabled {
+    opacity: 1;
+  }
+
+  .room-game-square-mine {
+    color: hsl(var(--chat-own-bubble));
+  }
+
+  .room-game-square-filled:not(.room-game-square-mine) {
+    color: hsl(var(--chat-love-bubble));
+  }
+
+  .room-game-win {
+    border: 1px solid hsl(var(--chat-own-bubble) / 0.5);
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble) / 0.16), hsl(var(--chat-love-bubble) / 0.16));
+    animation: room-game-celebrate 480ms ease-out both;
+  }
+
+  .room-game-prompt {
+    border: 1px solid hsl(var(--chat-love-bubble) / 0.32);
+    background: linear-gradient(145deg, hsl(var(--chat-header-start) / 0.22), hsl(var(--chat-love-bubble) / 0.1));
+    box-shadow: 0 14px 28px -24px hsl(var(--chat-shadow-elevated));
+  }
+
+  .room-game-error {
+    border: 1px solid hsl(var(--destructive) / 0.35);
+    background: hsl(var(--destructive) / 0.08);
+    color: hsl(var(--destructive));
+  }
+
+  .room-game-start {
+    background: linear-gradient(125deg, hsl(var(--chat-own-bubble)), hsl(var(--chat-own-bubble-2)));
+    color: hsl(var(--chat-own-foreground));
+  }
+
+  .room-game-choice {
+    border: 1px solid hsl(var(--chat-love-bubble) / 0.35);
+    background: hsl(var(--chat-love-bubble) / 0.1);
+    color: hsl(var(--chat-text));
+  }
+
+  @keyframes room-game-celebrate {
+    0% { opacity: 0; transform: translateY(5px) scale(0.98); }
+    65% { opacity: 1; transform: translateY(-1px) scale(1.01); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .room-game-win,
+    .room-game-square {
+      animation: none;
+      transition: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .room-game-dialog {
+      border-radius: 1rem;
+    }
+
+    .room-game-player-pair {
+      gap: 0.35rem;
+    }
+
+    .room-game-player {
+      padding: 0.65rem;
+    }
+  }
 }

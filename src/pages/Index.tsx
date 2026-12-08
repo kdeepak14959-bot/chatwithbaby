@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -25,12 +25,20 @@ import { Switch } from "@/components/ui/switch";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { getSavedAppearance, APPEARANCE_STORAGE_KEY, type Appearance } from "@/lib/appearance";
 import { isValidWorkspacePin, WORKSPACE_PIN_KEY, WORKSPACE_PIN_LENGTH } from "@/lib/workspace-pin";
+import { RoomGamesDialog } from "@/components/RoomGamesDialog";
+import {
+  isTicTacToeState,
+  isTruthOrDareState,
+  type GameType,
+  type SharedGameState,
+} from "@/lib/room-games";
 import { toast } from "sonner";
 import {
   Bell,
   Bold,
   Check,
   FileText,
+  Gamepad2,
   Heading1,
   Highlighter,
   ImagePlus,
@@ -417,6 +425,8 @@ const Index = () => {
   const [currentRoom, setCurrentRoom] = useState<ChatRoom | null>(null);
   const [currentMember, setCurrentMember] = useState<RoomMember | null>(null);
   const [members, setMembers] = useState<RoomMember[]>([]);
+  const [isGamesOpen, setIsGamesOpen] = useState(false);
+  const [gameRefreshSignal, setGameRefreshSignal] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [typingStates, setTypingStates] = useState<TypingState[]>([]);
@@ -811,6 +821,48 @@ const Index = () => {
     }
   };
 
+  const loadRoomGame = useCallback(async (gameType: GameType) => {
+    const roomId = currentRoom?.id;
+    if (!roomId) throw new Error("Join a room before opening games.");
+
+    const { data, error } = await supabase.rpc("get_room_game", {
+      _room_id: roomId,
+      _game_type: gameType,
+      _participant_token: participantToken,
+    });
+    if (error) throw new Error(error.message);
+    const row = data?.[0];
+    if (!row) return null;
+
+    const isValid = gameType === "tic-tac-toe" ? isTicTacToeState(row.state) : isTruthOrDareState(row.state);
+    if (!isValid) throw new Error("The saved game could not be opened. Start a new game to continue.");
+    return { state: row.state as unknown as SharedGameState, version: row.version };
+  }, [currentRoom?.id, participantToken]);
+
+  const saveRoomGame = useCallback(async (gameType: GameType, state: SharedGameState, expectedVersion: number) => {
+    const roomId = currentRoom?.id;
+    if (!roomId) throw new Error("Join a room before playing.");
+
+    const { data, error } = await supabase.rpc("save_room_game", {
+      _room_id: roomId,
+      _game_type: gameType,
+      _participant_token: participantToken,
+      _state: state as unknown as Json,
+      _expected_version: expectedVersion,
+    });
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("The game did not save. Please try again.");
+
+    const savedState = data.state;
+    const isValid = gameType === "tic-tac-toe" ? isTicTacToeState(savedState) : isTruthOrDareState(savedState);
+    if (!isValid) throw new Error("The saved game could not be opened.");
+
+    if (channelRef.current) {
+      void channelRef.current.send({ type: "broadcast", event: "room-game-updated", payload: {} });
+    }
+    return { state: savedState as unknown as SharedGameState, version: data.version };
+  }, [currentRoom?.id, participantToken]);
+
   const bindRealtime = (roomId: string) => {
     channelRef.current?.unsubscribe();
 
@@ -878,6 +930,9 @@ const Index = () => {
           });
         },
       )
+      .on("broadcast", { event: "room-game-updated" }, () => {
+        setGameRefreshSignal((version) => version + 1);
+      })
       .subscribe();
 
     channelRef.current = channel;
@@ -2443,6 +2498,17 @@ const Index = () => {
                 >
                   {isRecordingVoice ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
                 </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="chat-media-btn h-8 w-8 rounded-full"
+                  onClick={() => setIsGamesOpen(true)}
+                  aria-label="Open mini games"
+                  title="Play a game together"
+                >
+                  <Gamepad2 className="h-3.5 w-3.5" />
+                </Button>
                 <Input
                   ref={messageInputRef}
                   className="chat-dm-input h-9 rounded-full border-0 bg-transparent px-3"
@@ -2490,6 +2556,15 @@ const Index = () => {
             )}
           </CardContent>
         </Card>
+        <RoomGamesDialog
+          open={isGamesOpen}
+          onOpenChange={setIsGamesOpen}
+          members={members}
+          currentMemberId={currentMember.id}
+          refreshSignal={gameRefreshSignal}
+          onLoadGame={loadRoomGame}
+          onSaveGame={saveRoomGame}
+        />
       </section>
 
       <AlertDialog open={isThemeEditorOpen} onOpenChange={setIsThemeEditorOpen}>
