@@ -293,7 +293,7 @@ function TicTacToeBoard({ state, currentMemberId, isSaving, onMove, onRematch }:
         </p>
       )}
 
-      <div className="room-game-board mx-auto mt-4 grid w-full max-w-[18rem] grid-cols-3 gap-2" role="grid" aria-label="Tic Tac Toe board">
+      <div className="room-game-board mx-auto mt-4 grid w-full max-w-[18rem] grid-cols-3 gap-2" role="group" aria-label="Tic Tac Toe board">
         {state.board.map((cell, index) => {
           const markerIndex = state.players.findIndex((player) => player.id === cell);
           return (
@@ -301,7 +301,6 @@ function TicTacToeBoard({ state, currentMemberId, isSaving, onMove, onRematch }:
               key={index}
               type="button"
               variant="ghost"
-              role="gridcell"
               aria-label={`Square ${index + 1}${cell ? `, ${state.players[markerIndex]?.nickname ?? "occupied"}` : ", empty"}`}
               disabled={isSaving || state.status !== "playing" || !isMyTurn || cell !== null}
               onClick={() => onMove(index)}
