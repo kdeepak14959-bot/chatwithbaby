@@ -24,6 +24,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { getSavedAppearance, APPEARANCE_STORAGE_KEY, type Appearance } from "@/lib/appearance";
+import {
+  createPrivateNotification,
+  getSavedNotificationPreference,
+  NOTIFICATION_PREFERENCE_KEY,
+} from "@/lib/push-notifications";
 import { isValidWorkspacePin, WORKSPACE_PIN_KEY, WORKSPACE_PIN_LENGTH } from "@/lib/workspace-pin";
 import { RoomGamesDialog } from "@/components/RoomGamesDialog";
 import {
@@ -34,7 +39,6 @@ import {
 } from "@/lib/room-games";
 import { toast } from "sonner";
 import {
-  Bell,
   Bold,
   Check,
   FileText,
@@ -435,6 +439,10 @@ const Index = () => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     return Notification.permission;
   });
+  const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return getSavedNotificationPreference(localStorage.getItem(NOTIFICATION_PREFERENCE_KEY));
+  });
   const [localTheme, setLocalTheme] = useState<ChatTheme>("classic");
   const [themeCustomizations, setThemeCustomizations] = useState<ThemeCustomizationMap>(() => {
     if (typeof window === "undefined") return {};
@@ -805,17 +813,33 @@ const Index = () => {
     return namesByMessage;
   }, [reads, members]);
 
-  const requestNotifications = async () => {
+  const updateNotificationPreference = async (enabled: boolean) => {
+    if (!enabled) {
+      localStorage.setItem(NOTIFICATION_PREFERENCE_KEY, "disabled");
+      setIsNotificationsEnabled(false);
+      return;
+    }
+
     if (!("Notification" in window)) {
       toast.error("This browser does not support notifications.");
       return;
     }
 
-    const permission = await Notification.requestPermission();
+    if (window.top !== window.self) {
+      toast.error("Open Note Karo in its own tab to enable browser alerts.");
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === "default") {
+      permission = await Notification.requestPermission();
+    }
     setNotificationPermission(permission);
 
     if (permission === "granted") {
-      toast.success("Notifications enabled");
+      localStorage.setItem(NOTIFICATION_PREFERENCE_KEY, "enabled");
+      setIsNotificationsEnabled(true);
+      toast.success("Private browser alerts enabled");
     } else if (permission === "denied") {
       toast.error("Notifications blocked. You can enable them from browser settings.");
     }
@@ -1515,6 +1539,7 @@ const Index = () => {
 
   useEffect(() => {
     if (!currentRoom || !currentMember) return;
+    if (!isNotificationsEnabled) return;
     if (notificationPermission !== "granted") return;
     if (!messages.length) return;
 
@@ -1525,17 +1550,16 @@ const Index = () => {
     const isBackground = document.visibilityState !== "visible" || !document.hasFocus();
     if (!isBackground) return;
 
-    const title = `Room ${currentRoom.code}`;
-    const body = `${latest.sender_name}: ${latest.content}`;
-
-    const notification = new Notification(title, { body, tag: `chat-room-${currentRoom.id}` });
+    const notificationDetails = createPrivateNotification();
+    const { title, ...options } = notificationDetails;
+    const notification = new Notification(title, options);
     notification.onclick = () => {
       window.focus();
       notification.close();
     };
 
     lastNotifiedMessageRef.current = latest.id;
-  }, [messages, currentRoom, currentMember, notificationPermission]);
+  }, [messages, currentRoom, currentMember, notificationPermission, isNotificationsEnabled]);
 
   useEffect(() => {
     const onBeforeUnload = () => {
@@ -2213,21 +2237,16 @@ const Index = () => {
                   </div>
 
                   <div className="chat-settings-section flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5">
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-semibold leading-none text-foreground">Notifications</p>
-                      <p className="text-xs text-muted-foreground">Manage alerts</p>
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-semibold leading-none text-foreground">Private notifications</p>
+                      <p className="text-xs text-muted-foreground">Generic alerts only — no message text, names, or room codes.</p>
+                      <p className="text-xs text-muted-foreground">Browser alerts work while Note Karo is open; background push is not connected.</p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="chat-action-btn rounded-full"
-                      disabled={notificationPermission === "granted"}
-                      onClick={() => void requestNotifications()}
-                    >
-                      <Bell className="h-3.5 w-3.5" />
-                      {notificationPermission === "granted" ? "Enabled" : "Enable"}
-                    </Button>
+                    <Switch
+                      checked={isNotificationsEnabled}
+                      onCheckedChange={(checked) => void updateNotificationPreference(checked)}
+                      aria-label="Enable private notifications"
+                    />
                   </div>
 
                   <div className="chat-settings-section flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5">
